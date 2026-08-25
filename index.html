@@ -12,12 +12,6 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="bg-shapes" aria-hidden="true">
-        <div class="shape shape-1"></div>
-        <div class="shape shape-2"></div>
-        <div class="shape shape-3"></div>
-    </div>
-
     <header class="site-header">
         <a href="#" class="brand">
             <img src="logo.svg" alt="" class="brand-logo">
@@ -30,13 +24,19 @@
     </header>
 
     <main>
+        <div class="bg-shapes" aria-hidden="true">
+            <div class="shape shape-1"></div>
+            <div class="shape shape-2"></div>
+            <div class="shape shape-3"></div>
+        </div>
+        <div class="main-inner">
         <section class="hero">
             <div class="hero-logo-wrap">
                 <img src="logo.svg" alt="Cookie Technologies" class="hero-logo">
             </div>
             <div class="hero-content">
                 <h1 class="hero-title">Mes projets</h1>
-                <p class="hero-sub">Apps iOS &amp; outils web en développement. Certaines fonctionnalités sont encore en cours — n'hésitez pas à <a href="mailto:cookietechnologiescanada@gmail.com">m'écrire</a> pour signaler un bug ou suggérer une idée.</p>
+                <p class="hero-sub">Voici mes applications iOS ou Web en cours de développement! Plusieurs fonctionnalités sont encore en cours de développement. N'hésitez pas à <a href="mailto:cookietechnologiescanada@gmail.com">m'écrire</a> pour signaler un bug, proposer des fonctionnalités ou simplement commenter.</p>
             </div>
         </section>
 
@@ -67,7 +67,7 @@
                         <span class="project-tag tag-ios">iOS</span>
                     </div>
                     <h2 class="project-title">Nutrition</h2>
-                    <p class="project-desc">Journal alimentaire IA avec coach intégré. Photo, voix ou texte — c'est loggé.</p>
+                    <p class="project-desc">Journal alimentaire IA avec coach intégré. Photo, voix ou texte, c'est loggé.</p>
                 </div>
                 <span class="project-arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </a>
@@ -127,7 +127,7 @@
                         <span class="project-tag tag-ios">iOS</span>
                     </div>
                     <h2 class="project-title">Readlist</h2>
-                    <p class="project-desc">Votre liste de lecture personnelle — livres à lire, en cours et terminés.</p>
+                    <p class="project-desc">Votre liste de lecture personnelle : livres à lire, en cours et terminés.</p>
                 </div>
                 <span class="project-soon">Bientôt</span>
             </article>
@@ -142,7 +142,7 @@
                         <span class="project-tag tag-ios">iOS</span>
                     </div>
                     <h2 class="project-title">List</h2>
-                    <p class="project-desc">Listes simples et rapides pour le quotidien — courses, tâches, idées.</p>
+                    <p class="project-desc">Listes simples et rapides pour le quotidien : courses, tâches, idées.</p>
                 </div>
                 <span class="project-soon">Bientôt</span>
             </article>
@@ -158,12 +158,12 @@
                         <span class="project-tag tag-ios">iOS</span>
                     </div>
                     <h2 class="project-title">PDF Editor</h2>
-                    <p class="project-desc">Fusionnez, divisez et réorganisez vos PDF — 100 % hors ligne, sans abonnement.</p>
+                    <p class="project-desc">Fusionnez, divisez et réorganisez vos PDF. 100 % hors ligne, sans abonnement.</p>
                 </div>
                 <span class="project-arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </a>
 
-            <!-- Table -->
+            <!-- Spreadsheet -->
             <a href="https://cookiestudiocanada.github.io/Spreadsheet/" class="project-card" target="_blank" rel="noopener">
                 <div class="project-icon" style="--icon-bg: linear-gradient(135deg, #fab1a0, #e17055);">
                     <svg viewBox="0 0 48 48" fill="none"><rect x="8" y="10" width="32" height="28" rx="3" fill="#fff" opacity=".95"/><line x1="8" y1="20" x2="40" y2="20" stroke="#e17055" stroke-width="1.5"/><line x1="8" y1="30" x2="40" y2="30" stroke="#fda085" stroke-width="1.5"/><line x1="20" y1="10" x2="20" y2="38" stroke="#e17055" stroke-width="1.5"/><line x1="30" y1="10" x2="30" y2="38" stroke="#fda085" stroke-width="1.5"/></svg>
@@ -172,8 +172,8 @@
                     <div class="project-meta">
                         <span class="project-tag tag-web">Web</span>
                     </div>
-                    <h2 class="project-title">Table</h2>
-                    <p class="project-desc">Tableur en ligne avec formules avancées — recall-it spreadsheet.</p>
+                    <h2 class="project-title">Spreadsheet</h2>
+                    <p class="project-desc">Tableur en ligne avec formules avancées.</p>
                 </div>
                 <span class="project-arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </a>
@@ -223,6 +223,7 @@
                 <span class="project-arrow" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
             </a>
         </section>
+        </div>
     </main>
 
     <footer class="site-footer">
