@@ -8,6 +8,7 @@
     --gold: #f6d365;
     --coral: #fda085;
     --header-bg: #fda085;
+    --main-bg: #f6d365;
     --accent: #e17055;
     --accent-dark: #d63031;
     --ink: #1a1a1a;
@@ -23,6 +24,7 @@
 
 html {
     scroll-behavior: smooth;
+    background: var(--header-bg);
 }
 
 body {
@@ -149,8 +151,19 @@ main {
     position: relative;
     z-index: 1;
     width: 100%;
-    background: linear-gradient(160deg, var(--gold) 0%, var(--coral) 55%, #f5a962 100%);
+    min-height: calc(100dvh - var(--header-h));
     overflow: hidden;
+    isolation: isolate;
+}
+
+main::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    background-color: #f6d365;
+    background-image: -webkit-linear-gradient(180deg, #f6d365 0%, #f6d365 45%, #fda085 85%, #f5a962 100%);
+    background-image: linear-gradient(180deg, #f6d365 0%, #f6d365 45%, #fda085 85%, #f5a962 100%);
 }
 
 .main-inner {
