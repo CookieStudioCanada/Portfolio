@@ -1,39 +1,21 @@
 document.addEventListener('DOMContentLoaded', () => {
-    const cards = document.querySelectorAll('.project-card');
+    document.querySelectorAll('.project-card').forEach((card, i) => {
+        card.setAttribute('data-aos', 'fade-up');
+        card.setAttribute('data-aos-duration', '300');
+        card.setAttribute('data-aos-delay', String(Math.min(i * 30, 150)));
+    });
 
-    // Scroll-triggered reveal
-    const observer = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('is-visible');
-                    observer.unobserve(entry.target);
-                }
-            });
-        },
-        { threshold: 0.12, rootMargin: '0px 0px -40px 0px' }
-    );
+    AOS.init({
+        once: true,
+        offset: 20,
+        duration: 300,
+        easing: 'ease-out-cubic'
+    });
 
-    cards.forEach((card) => observer.observe(card));
-
-    // Tap feedback on clickable cards
     document.querySelectorAll('a.project-card').forEach((link) => {
         link.addEventListener('click', () => {
             link.classList.add('is-tapped');
             setTimeout(() => link.classList.remove('is-tapped'), 150);
         });
     });
-
-    // Hide scroll hint once user scrolls
-    const scrollHint = document.querySelector('.scroll-hint');
-    let hintHidden = false;
-
-    const hideHint = () => {
-        if (hintHidden || !scrollHint) return;
-        hintHidden = true;
-        scrollHint.style.transition = 'opacity 0.4s ease';
-        scrollHint.style.opacity = '0';
-    };
-
-    window.addEventListener('scroll', hideHint, { once: true, passive: true });
 });
