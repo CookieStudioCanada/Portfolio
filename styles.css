@@ -185,13 +185,25 @@ main::before {
 /* Hero */
 .hero {
     text-align: center;
-    padding: 1rem 0 2.5rem;
+    padding: 0.5rem 0 1.75rem;
+}
+
+@media (min-width: 900px) {
+    .hero {
+        padding: 0.5rem 0 3rem;
+    }
 }
 
 .hero-logo-wrap {
-    display: inline-block;
+    display: none;
     margin-bottom: 1.25rem;
     animation: heroBounce 3s ease-in-out infinite;
+}
+
+@media (min-width: 900px) {
+    .hero-logo-wrap {
+        display: inline-block;
+    }
 }
 
 @keyframes heroBounce {
