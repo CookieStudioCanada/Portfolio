@@ -9,3 +9,6 @@ export type PhotoListItem = {
 
 export const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"]);
 export const MAX_IMAGE_BYTES = 8 * 1024 * 1024;
+/** Reject oversized multipart bodies before parsing. */
+export const MAX_UPLOAD_BODY_BYTES = 9 * 1024 * 1024;
+export const MAX_PHOTOS_PER_VIEWER = 500;

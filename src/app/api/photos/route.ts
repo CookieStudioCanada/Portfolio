@@ -1,7 +1,14 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { sql, type TripPhotoRow } from "@/lib/db";
-import { ALLOWED_IMAGE_TYPES, MAX_IMAGE_BYTES, type PhotoListItem } from "@/lib/photo-types";
+import { PRIVATE_NO_STORE, requireGalleryViewer, requireGalleryViewerRead } from "@/lib/gallery-auth";
+import {
+  ALLOWED_IMAGE_TYPES,
+  MAX_IMAGE_BYTES,
+  MAX_PHOTOS_PER_VIEWER,
+  MAX_UPLOAD_BODY_BYTES,
+  type PhotoListItem,
+} from "@/lib/photo-types";
 import { assertSameOriginMutation, MutationRejected } from "@/lib/request-guard";
 
 function toListItem(row: TripPhotoRow): PhotoListItem {
@@ -15,36 +22,63 @@ function toListItem(row: TripPhotoRow): PhotoListItem {
   };
 }
 
-export async function GET() {
+export async function GET(request: Request) {
+  const viewer = await requireGalleryViewerRead(request);
+  if (viewer instanceof Response) return viewer;
+
   const rows = await sql<TripPhotoRow>(
     `select id, caption, location, trip_name, taken_on::text, image_mime, created_at::text
      from trip_photos
+     where owner_sub = $1
      order by coalesce(taken_on, created_at::date) desc, created_at desc`,
+    [viewer.sub],
   );
-  return NextResponse.json({ photos: rows.map(toListItem) });
+  return NextResponse.json({ photos: rows.map(toListItem) }, { headers: PRIVATE_NO_STORE });
 }
 
 export async function POST(request: Request) {
+  const viewer = await requireGalleryViewer(request);
+  if (viewer instanceof Response) return viewer;
+
   try {
-    await assertSameOriginMutation();
+    assertSameOriginMutation(request);
   } catch (e) {
     if (e instanceof MutationRejected) {
-      return NextResponse.json({ error: e.message }, { status: 403 });
+      return NextResponse.json({ error: e.message }, { status: 403, headers: PRIVATE_NO_STORE });
     }
     throw e;
+  }
+
+  const contentLength = request.headers.get("content-length");
+  if (contentLength) {
+    const bytes = Number(contentLength);
+    if (Number.isFinite(bytes) && bytes > MAX_UPLOAD_BODY_BYTES) {
+      return NextResponse.json({ error: "Upload too large" }, { status: 413, headers: PRIVATE_NO_STORE });
+    }
+  }
+
+  const [{ count }] = await sql<{ count: number }>(
+    `select count(*)::int as count from trip_photos where owner_sub = $1`,
+    [viewer.sub],
+  );
+  if (count >= MAX_PHOTOS_PER_VIEWER) {
+    return NextResponse.json(
+      { error: `Gallery limit reached (${MAX_PHOTOS_PER_VIEWER} photos). Remove some photos to add more.` },
+      { status: 413, headers: PRIVATE_NO_STORE },
+    );
   }
 
   const form = await request.formData();
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ error: "Image is required" }, { status: 400 });
+    return NextResponse.json({ error: "Image is required" }, { status: 400, headers: PRIVATE_NO_STORE });
   }
   const mime = file.type || "application/octet-stream";
   if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-    return NextResponse.json({ error: "Unsupported image type" }, { status: 400 });
+    return NextResponse.json({ error: "Unsupported image type" }, { status: 400, headers: PRIVATE_NO_STORE });
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    return NextResponse.json({ error: "Image must be under 8 MB" }, { status: 400 });
+    return NextResponse.json({ error: "Image must be under 8 MB" }, { status: 400, headers: PRIVATE_NO_STORE });
   }
 
   const caption = trimOptional(form.get("caption"));
@@ -56,18 +90,18 @@ export async function POST(request: Request) {
   const id = randomUUID();
 
   await sql(
-    `insert into trip_photos (id, caption, location, trip_name, taken_on, image_mime, image_data)
-     values ($1, $2, $3, $4, $5::date, $6, $7)`,
-    [id, caption, location, tripName, takenOn, mime, buffer],
+    `insert into trip_photos (id, caption, location, trip_name, taken_on, image_mime, image_data, owner_sub)
+     values ($1, $2, $3, $4, $5::date, $6, $7, $8)`,
+    [id, caption, location, tripName, takenOn, mime, buffer, viewer.sub],
   );
 
   const [row] = await sql<TripPhotoRow>(
     `select id, caption, location, trip_name, taken_on::text, image_mime, created_at::text
-     from trip_photos where id = $1`,
-    [id],
+     from trip_photos where id = $1 and owner_sub = $2`,
+    [id, viewer.sub],
   );
 
-  return NextResponse.json({ photo: toListItem(row) }, { status: 201 });
+  return NextResponse.json({ photo: toListItem(row) }, { status: 201, headers: PRIVATE_NO_STORE });
 }
 
 function trimOptional(value: FormDataEntryValue | null): string | null {

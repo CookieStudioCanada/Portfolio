@@ -1,16 +1,13 @@
-import { headers } from "next/headers";
-
 /** Refuse cross-site state-changing requests on the published host. */
-export async function assertSameOriginMutation(): Promise<void> {
-  const h = await headers();
-  const fetchSite = h.get("sec-fetch-site");
+export function assertSameOriginMutation(request: Request): void {
+  const fetchSite = request.headers.get("sec-fetch-site");
   if (fetchSite) {
     if (fetchSite !== "same-origin" && fetchSite !== "none") {
       throw new MutationRejected("Cross-site request blocked");
     }
     return;
   }
-  const origin = h.get("origin");
+  const origin = request.headers.get("origin");
   if (!origin || origin === "null") {
     throw new MutationRejected("Missing origin");
   }
