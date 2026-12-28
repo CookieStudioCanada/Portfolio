@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+:root {
+  --background: #fff8f0;
+  --foreground: #1e1b4b;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: var(--font-sans), system-ui, sans-serif;
+  --font-display: var(--font-display), system-ui, sans-serif;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.voyage-safe-bottom {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.voyage-touch {
+  touch-action: manipulation;
+}
+
+.font-display {
+  font-family: var(--font-display);
+}
+
+.voyage-canvas {
+  background-color: #fff8f0;
+  background-image:
+    radial-gradient(circle at 8% 12%, rgba(255, 107, 157, 0.35) 0%, transparent 42%),
+    radial-gradient(circle at 92% 8%, rgba(108, 92, 231, 0.28) 0%, transparent 40%),
+    radial-gradient(circle at 85% 88%, rgba(0, 184, 148, 0.25) 0%, transparent 38%),
+    radial-gradient(circle at 12% 85%, rgba(253, 203, 110, 0.4) 0%, transparent 36%),
+    url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%236c5ce7' fill-opacity='0.07'%3E%3Cpath d='M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+}
+
+@keyframes voyage-wiggle {
+  0%,
+  100% {
+    transform: rotate(-2deg);
+  }
+  50% {
+    transform: rotate(2deg);
+  }
+}
+
+.voyage-wiggle {
+  animation: voyage-wiggle 4s ease-in-out infinite;
+}
