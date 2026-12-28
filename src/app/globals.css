@@ -17,6 +17,14 @@ body {
   color: var(--foreground);
 }
 
+.voyage-safe-bottom {
+  padding-bottom: max(1.5rem, env(safe-area-inset-bottom));
+}
+
+.voyage-touch {
+  touch-action: manipulation;
+}
+
 .font-display {
   font-family: var(--font-display);
 }
