@@ -2,7 +2,26 @@ import { paletteForVoyage } from "@/lib/voyage-theme";
 import { UNCATEGORIZED_VOYAGE } from "@/lib/group-by-voyage";
 import { sectionKeyFromTitle } from "@/lib/voyage-section-key";
 
-const PICKER_EMOJIS = ["🌺", "✈️", "🌴", "☀️", "🌊", "🧳", "🗽", "🍕", "🎭", "🏔️", "📎", "🚢", "🎒", "🌃", "🦞"];
+export const EMOJI_MENU_GROUPS: { label: string; emojis: string[] }[] = [
+  {
+    label: "Voyage",
+    emojis: ["✈️", "🧳", "🎒", "🚢", "🚂", "🚗", "🛫", "🗺️", "🧭", "⛵", "🚁", "🏕️"],
+  },
+  {
+    label: "Lieux",
+    emojis: ["🗽", "🗼", "🌴", "🏔️", "🌊", "☀️", "🌺", "🌃", "🏖️", "🏙️", "⛰️", "🌋"],
+  },
+  {
+    label: "Moments",
+    emojis: ["📸", "🎉", "🍕", "🍺", "☕", "🎭", "🎡", "🦞", "🍣", "🥐", "🎶", "❤️"],
+  },
+  {
+    label: "Divers",
+    emojis: ["📎", "⭐", "🔥", "💫", "🌍", "🇺🇸", "🇨🇦", "🇫🇷", "🎯", "🏆", "🎨", "🦄"],
+  },
+];
+
+const PICKER_EMOJIS = EMOJI_MENU_GROUPS.flatMap((g) => g.emojis);
 
 export function defaultIconForTitle(title: string): string {
   if (title === UNCATEGORIZED_VOYAGE) return "📎";

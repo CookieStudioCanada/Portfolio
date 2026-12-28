@@ -6,7 +6,8 @@ import type { PhotoListItem } from "@/lib/photo-types";
 import { preparePhotoForUpload } from "@/lib/resize-image";
 import { TripNameField } from "@/lib/trip-name-field";
 import { useModalScrollLock } from "@/lib/use-modal-scroll-lock";
-import { iconForSection, PICKER_EMOJIS } from "@/lib/voyage-icons";
+import { iconForSection } from "@/lib/voyage-icons";
+import { SectionEmojiMenu } from "@/lib/section-emoji-menu";
 import { VoyageSectionHeader } from "@/lib/voyage-section-header";
 import { paletteForVoyage } from "@/lib/voyage-theme";
 import type { VoyagePalette } from "@/lib/voyage-theme";
@@ -353,11 +354,13 @@ export function VoyageGallery() {
       )}
 
       {editIconSection && (
-        <EditSectionIconDialog
+        <SectionEmojiMenu
           title={editIconSection}
           currentIcon={iconForSection(editIconSection, sectionIcons)}
           onClose={() => setEditIconSection(null)}
-          onSave={handleSaveSectionIcon}
+          onPick={async (icon) => {
+            await handleSaveSectionIcon(editIconSection, icon);
+          }}
         />
       )}
 
@@ -977,82 +980,6 @@ function EditPhotoDialog({
             {saving ? "Enregistrement…" : "Enregistrer"}
           </button>
         </form>
-      </div>
-    </div>
-  );
-}
-
-function EditSectionIconDialog({
-  title,
-  currentIcon,
-  onClose,
-  onSave,
-}: {
-  title: string;
-  currentIcon: string;
-  onClose: () => void;
-  onSave: (title: string, icon: string) => Promise<void>;
-}) {
-  const [picked, setPicked] = useState(currentIcon);
-  const [custom, setCustom] = useState("");
-  const [busy, setBusy] = useState(false);
-
-  return (
-    <div className="fixed inset-0 z-50 flex max-w-[100vw] items-center justify-center overflow-x-hidden overscroll-none bg-[#1e1b4b]/55 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm overflow-x-hidden rounded-3xl border-4 border-[#6C5CE7]/30 bg-white p-6 shadow-2xl">
-        <h2 className="font-display text-xl font-bold text-[#1e1b4b]">Icône du chapitre</h2>
-        <p className="mt-2 text-sm text-[#6C5CE7]">
-          Chapitre « {title} » — touchez une icône ou collez un emoji.
-        </p>
-        <div className="mt-4 grid grid-cols-5 gap-2">
-          {PICKER_EMOJIS.map((emoji) => (
-            <button
-              key={emoji}
-              type="button"
-              onClick={() => setPicked(emoji)}
-              className={`voyage-touch flex h-11 items-center justify-center rounded-xl text-2xl ${
-                picked === emoji ? "bg-[#6C5CE7]/20 ring-2 ring-[#6C5CE7]" : "bg-[#FFF8F0]"
-              }`}
-            >
-              {emoji}
-            </button>
-          ))}
-        </div>
-        <label className="mt-4 block text-sm">
-          <span className="font-bold text-[#1e1b4b]">Autre emoji</span>
-          <input
-            value={custom}
-            onChange={(e) => {
-              setCustom(e.target.value);
-              const g = [...e.target.value.trim()][0];
-              if (g) setPicked(g);
-            }}
-            maxLength={8}
-            className="mt-1.5 w-full max-w-full rounded-xl border-2 border-[#6C5CE7]/25 bg-[#FFF8F0] px-3 py-3 text-2xl outline-none focus:border-[#6C5CE7]"
-            placeholder="🗽"
-          />
-        </label>
-        <p className="mt-3 text-center text-4xl">{picked}</p>
-        <div className="mt-5 flex gap-2">
-          <button type="button" onClick={onClose} className="voyage-touch min-h-11 flex-1 rounded-full border-2 border-[#6C5CE7]/40 py-2.5 text-sm font-bold text-[#6C5CE7]">
-            Annuler
-          </button>
-          <button
-            type="button"
-            disabled={busy || !picked}
-            onClick={async () => {
-              setBusy(true);
-              try {
-                await onSave(title, picked);
-              } finally {
-                setBusy(false);
-              }
-            }}
-            className="voyage-touch min-h-11 flex-1 rounded-full bg-gradient-to-r from-[#FF6B9D] to-[#6C5CE7] py-2.5 text-sm font-bold text-white disabled:opacity-50"
-          >
-            {busy ? "…" : "Enregistrer"}
-          </button>
-        </div>
       </div>
     </div>
   );

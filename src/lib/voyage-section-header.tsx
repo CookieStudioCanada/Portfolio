@@ -37,8 +37,8 @@ export function VoyageSectionHeader({
               type="button"
               onClick={onEditIcon}
               className="voyage-wiggle voyage-touch inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-white text-xl shadow-md ring-2 ring-transparent transition hover:ring-[#6C5CE7]/40 sm:h-12 sm:w-12 sm:text-2xl"
-              aria-label="Changer l'icône du chapitre"
-              title="Changer l'icône"
+              aria-label="Ouvrir le menu emoji"
+              title="Menu emoji"
             >
               {icon}
             </button>
