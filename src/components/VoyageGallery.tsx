@@ -290,7 +290,7 @@ export function VoyageGallery() {
       )}
 
       <footer className="border-t-4 border-[#FF6B9D]/20 py-8 text-center font-display text-sm font-semibold text-[#6C5CE7]">
-        Made with love by Cookie technologies
+        Made with love by Cookie technologies ❤️
       </footer>
 
       {ownerLoginOpen && (
