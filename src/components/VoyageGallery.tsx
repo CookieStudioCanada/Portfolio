@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { PhotoListItem } from "@/lib/photo-types";
 import { preparePhotoForUpload } from "@/lib/resize-image";
 
+type ViewMode = "feed" | "grid";
+
 function formatDate(value: string | null) {
   if (!value) return "";
   try {
@@ -28,6 +30,7 @@ export function VoyageGallery() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const [view, setView] = useState<ViewMode>("feed");
 
   const refresh = useCallback(async () => {
     setError(null);
@@ -58,79 +61,89 @@ export function VoyageGallery() {
   }
 
   return (
-    <div className="min-h-full flex flex-col bg-[#f4f0e8] text-[#1c2b2a]">
-      <header className="sticky top-0 z-20 border-b border-[#d4cdc0]/80 bg-[#f4f0e8]/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+    <div className="voyage-grain relative flex min-h-full flex-col">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-[#0d5c54]/12 to-transparent" />
+
+      <header className="sticky top-0 z-20 border-b border-[#d8cfc0]/70 bg-[#eee8dc]/75 backdrop-blur-xl">
+        <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
           <div>
-            <p className="font-serif text-xs uppercase tracking-[0.2em] text-[#5c7a78]">Project Voyage</p>
-            <h1 className="font-serif text-2xl font-medium tracking-tight text-[#0f3d3a]">Trip memories</h1>
+            <p className="font-serif text-[11px] font-semibold uppercase tracking-[0.28em] text-[#0d5c54]">
+              Voyage
+            </p>
+            <h1 className="font-serif text-3xl font-semibold tracking-tight text-[#0f2e2c] sm:text-[2rem]">
+              Trip memories
+            </h1>
           </div>
-          {canEdit && (
-            <button
-              type="button"
-              onClick={() => setUploadOpen(true)}
-              className="rounded-full bg-[#0f5c55] px-4 py-2 text-sm font-medium text-[#f4f0e8] shadow-sm transition hover:bg-[#0d4e48] active:scale-[0.98]"
-            >
-              Add photo
-            </button>
-          )}
+          <div className="flex items-center gap-2">
+            {photos.length > 0 && (
+              <div className="hidden rounded-full border border-[#d8cfc0] bg-[#faf7f1]/90 p-0.5 sm:flex">
+                <ViewToggle view={view} onChange={setView} />
+              </div>
+            )}
+            {canEdit && (
+              <button
+                type="button"
+                onClick={() => setUploadOpen(true)}
+                className="hidden rounded-full bg-[#0d5c54] px-5 py-2.5 text-sm font-medium text-[#f4f0e8] shadow-[0_4px_14px_rgba(13,92,84,0.35)] transition hover:bg-[#0a4a44] active:scale-[0.98] sm:inline-flex"
+              >
+                Add photo
+              </button>
+            )}
+          </div>
         </div>
       </header>
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-6 sm:px-6">
+      <section className="relative mx-auto w-full max-w-5xl px-4 pb-4 pt-6 sm:px-8 sm:pt-8">
+        <p className="max-w-xl font-serif text-lg leading-snug text-[#3d4f4d] sm:text-xl">
+          A living atlas of places you&apos;ve been—shared with anyone who has your link.
+        </p>
+        {photos.length > 0 && (
+          <p className="mt-2 text-sm text-[#5f726f]">
+            {photos.length} {photos.length === 1 ? "moment" : "moments"} collected
+          </p>
+        )}
+      </section>
+
+      <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-2 sm:px-8 sm:pb-16">
         {error && (
-          <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+          <p className="mb-4 rounded-xl border border-red-200/80 bg-red-50/90 px-4 py-3 text-sm text-red-900" role="alert">
             {error}
           </p>
         )}
 
         {loading ? (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="aspect-square animate-pulse rounded-2xl bg-[#e5ddd0]" />
-            ))}
-          </div>
+          <LoadingSkeleton view={view} />
         ) : photos.length === 0 ? (
           <EmptyState canEdit={canEdit} onUpload={() => setUploadOpen(true)} />
-        ) : (
-          <ul className="flex flex-col gap-8 sm:gap-10">
+        ) : view === "grid" ? (
+          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-3">
             {photos.map((photo) => (
-              <li
-                key={photo.id}
-                className="overflow-hidden rounded-2xl border border-[#ddd5c8] bg-white shadow-[0_8px_30px_rgba(15,61,58,0.06)]"
-              >
-                <PhotoFrame
-                  src={photoImageUrl(photo.id)}
-                  alt={photo.caption || photo.trip_name || "Trip photo"}
-                />
-                <div className="space-y-2 px-4 py-4 sm:px-5">
-                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-[#5c7a78]">
-                    {photo.trip_name && (
-                      <span className="font-medium text-[#0f5c55]">{photo.trip_name}</span>
-                    )}
-                    {photo.location && <span>{photo.location}</span>}
-                    {photo.taken_on && <span>{formatDate(photo.taken_on)}</span>}
-                  </div>
-                  {photo.caption && (
-                    <p className="text-[15px] leading-relaxed text-[#1c2b2a]">{photo.caption}</p>
-                  )}
-                  {canEdit && (
-                    <div className="flex justify-end pt-1">
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(photo.id)}
-                        className="text-xs text-[#8a8174] underline-offset-2 hover:text-[#0f5c55] hover:underline"
-                      >
-                        Remove
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </li>
+              <GridCard key={photo.id} photo={photo} canEdit={canEdit} onDelete={() => handleDelete(photo.id)} />
+            ))}
+          </ul>
+        ) : (
+          <ul className="flex flex-col gap-10 sm:gap-12">
+            {photos.map((photo) => (
+              <FeedCard key={photo.id} photo={photo} canEdit={canEdit} onDelete={() => handleDelete(photo.id)} />
             ))}
           </ul>
         )}
       </main>
+
+      {canEdit && (
+        <button
+          type="button"
+          onClick={() => setUploadOpen(true)}
+          className="fixed bottom-6 right-5 z-30 flex h-14 w-14 items-center justify-center rounded-full bg-[#0d5c54] text-2xl text-white shadow-[0_8px_24px_rgba(13,92,84,0.45)] transition hover:bg-[#0a4a44] active:scale-95 sm:hidden"
+          aria-label="Add photo"
+        >
+          +
+        </button>
+      )}
+
+      <footer className="border-t border-[#d8cfc0]/60 py-8 text-center text-xs text-[#7a8785]">
+        Project Voyage · Pierre-Marc
+      </footer>
 
       {uploadOpen && (
         <UploadDialog
@@ -157,27 +170,164 @@ export function VoyageGallery() {
   );
 }
 
-function PhotoFrame({ src, alt }: { src: string; alt: string }) {
+function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode) => void }) {
   return (
-    <div className="relative aspect-[4/5] w-full bg-[#ebe4d9] sm:aspect-square">
+    <>
+      <button
+        type="button"
+        onClick={() => onChange("feed")}
+        className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+          view === "feed" ? "bg-[#0d5c54] text-white" : "text-[#5f726f] hover:text-[#0d5c54]"
+        }`}
+      >
+        Feed
+      </button>
+      <button
+        type="button"
+        onClick={() => onChange("grid")}
+        className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+          view === "grid" ? "bg-[#0d5c54] text-white" : "text-[#5f726f] hover:text-[#0d5c54]"
+        }`}
+      >
+        Grid
+      </button>
+    </>
+  );
+}
+
+function MetaRow({ photo }: { photo: PhotoListItem }) {
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      {photo.trip_name && (
+        <span className="rounded-full bg-[#e3f0ee] px-2.5 py-0.5 text-xs font-medium text-[#0d5c54]">
+          {photo.trip_name}
+        </span>
+      )}
+      {photo.location && (
+        <span className="text-sm text-[#5f726f]">{photo.location}</span>
+      )}
+      {photo.taken_on && (
+        <span className="text-sm tabular-nums text-[#8a9492]">{formatDate(photo.taken_on)}</span>
+      )}
+    </div>
+  );
+}
+
+function FeedCard({
+  photo,
+  canEdit,
+  onDelete,
+}: {
+  photo: PhotoListItem;
+  canEdit: boolean;
+  onDelete: () => void;
+}) {
+  return (
+    <li className="overflow-hidden rounded-[1.25rem] border border-[#d8cfc0]/90 bg-[#faf7f1] shadow-[0_12px_40px_rgba(15,46,44,0.08)]">
+      <PhotoFrame src={photoImageUrl(photo.id)} alt={photo.caption || photo.trip_name || "Trip photo"} tall />
+      <div className="space-y-3 px-5 py-5">
+        <MetaRow photo={photo} />
+        {photo.caption && <p className="text-[15px] leading-relaxed text-[#142422]">{photo.caption}</p>}
+        {canEdit && (
+          <div className="flex justify-end border-t border-[#ebe4d9] pt-3">
+            <button
+              type="button"
+              onClick={onDelete}
+              className="text-xs font-medium text-[#8a8174] hover:text-[#0d5c54]"
+            >
+              Remove
+            </button>
+          </div>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function GridCard({
+  photo,
+  canEdit,
+  onDelete,
+}: {
+  photo: PhotoListItem;
+  canEdit: boolean;
+  onDelete: () => void;
+}) {
+  return (
+    <li className="group relative aspect-square overflow-hidden rounded-xl bg-[#ebe4d9] shadow-sm">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={photoImageUrl(photo.id)}
+        alt={photo.caption || photo.trip_name || "Trip photo"}
+        className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
+        loading="lazy"
+      />
+      <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0f2e2c]/85 via-[#0f2e2c]/20 to-transparent p-3 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
+        {photo.trip_name && <p className="font-serif text-sm text-white">{photo.trip_name}</p>}
+        {photo.location && <p className="text-xs text-white/80">{photo.location}</p>}
+        {canEdit && (
+          <button
+            type="button"
+            onClick={onDelete}
+            className="mt-2 self-end text-[10px] font-medium uppercase tracking-wide text-white/90"
+          >
+            Remove
+          </button>
+        )}
+      </div>
+    </li>
+  );
+}
+
+function PhotoFrame({ src, alt, tall }: { src: string; alt: string; tall?: boolean }) {
+  return (
+    <div className={`relative w-full bg-[#e8e0d4] ${tall ? "aspect-[4/5] sm:aspect-[5/4]" : "aspect-square"}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} className="h-full w-full object-cover" loading="lazy" decoding="async" />
     </div>
   );
 }
 
+function LoadingSkeleton({ view }: { view: ViewMode }) {
+  if (view === "grid") {
+    return (
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+        {[0, 1, 2, 3, 4, 5].map((i) => (
+          <div key={i} className="aspect-square animate-pulse rounded-xl bg-[#ddd5c8]/80" />
+        ))}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-8">
+      {[0, 1].map((i) => (
+        <div key={i} className="overflow-hidden rounded-[1.25rem] border border-[#d8cfc0]/50 bg-[#faf7f1]/60">
+          <div className="aspect-[4/5] animate-pulse bg-[#ddd5c8]/80 sm:aspect-[5/4]" />
+          <div className="space-y-2 p-5">
+            <div className="h-4 w-32 animate-pulse rounded bg-[#ddd5c8]/80" />
+            <div className="h-3 w-full animate-pulse rounded bg-[#ddd5c8]/60" />
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function EmptyState({ canEdit, onUpload }: { canEdit: boolean; onUpload: () => void }) {
   return (
-    <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#c9bfae] bg-white/60 px-6 py-16 text-center">
-      <p className="font-serif text-3xl text-[#0f3d3a]">Your voyage starts here</p>
-      <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#5c7a78]">
-        Anyone with your site link can view trip photos. Only you can add or remove them when signed in as the owner.
+    <div className="flex flex-col items-center rounded-[1.5rem] border border-dashed border-[#c4b8a8] bg-[#faf7f1]/80 px-8 py-20 text-center shadow-inner">
+      <div className="mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-[#e3f0ee] font-serif text-3xl text-[#0d5c54]">
+        ✦
+      </div>
+      <p className="font-serif text-3xl font-medium text-[#0f2e2c]">Your voyage starts here</p>
+      <p className="mt-3 max-w-md text-sm leading-relaxed text-[#5f726f]">
+        Anyone with your link can browse. Sign in as the gallery owner to upload the first chapter.
       </p>
       {canEdit && (
         <button
           type="button"
           onClick={onUpload}
-          className="mt-8 rounded-full bg-[#0f5c55] px-6 py-2.5 text-sm font-medium text-[#f4f0e8] hover:bg-[#0d4e48]"
+          className="mt-10 rounded-full bg-[#0d5c54] px-8 py-3 text-sm font-medium text-[#f4f0e8] shadow-[0_4px_14px_rgba(13,92,84,0.35)] hover:bg-[#0a4a44]"
         >
           Upload your first photo
         </button>
@@ -223,29 +373,30 @@ function UploadDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0f3d3a]/40 p-4 sm:items-center">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#0f2e2c]/50 p-4 backdrop-blur-[2px] sm:items-center">
       <div
-        className="w-full max-w-lg rounded-2xl bg-[#faf8f4] shadow-xl"
+        className="w-full max-w-lg overflow-hidden rounded-2xl border border-[#d8cfc0] bg-[#faf7f1] shadow-2xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="upload-title"
       >
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-5 sm:p-6">
+        <div className="border-b border-[#ebe4d9] bg-gradient-to-r from-[#e3f0ee]/80 to-[#faf7f1] px-5 py-4 sm:px-6">
           <div className="flex items-start justify-between gap-2">
-            <h2 id="upload-title" className="font-serif text-xl text-[#0f3d3a]">
+            <h2 id="upload-title" className="font-serif text-2xl text-[#0f2e2c]">
               New trip photo
             </h2>
             <button
               type="button"
               onClick={onClose}
               disabled={uploading}
-              className="text-[#8a8174] hover:text-[#0f3d3a]"
+              className="text-[#8a8174] hover:text-[#0f2e2c]"
               aria-label="Close"
             >
               ✕
             </button>
           </div>
-
+        </div>
+        <form onSubmit={handleSubmit} className="flex flex-col gap-4 p-5 sm:p-6">
           <DropZone
             dragOver={dragOver}
             preview={preview}
@@ -268,47 +419,47 @@ function UploadDialog({
           />
 
           <label className="block text-sm">
-            <span className="text-[#5c7a78]">Caption</span>
+            <span className="font-medium text-[#5f726f]">Caption</span>
             <textarea
               name="caption"
               rows={2}
-              className="mt-1 w-full resize-none rounded-xl border border-[#ddd5c8] bg-white px-3 py-2 text-sm outline-none ring-[#0f5c55]/30 focus:ring-2"
+              className="mt-1.5 w-full resize-none rounded-xl border border-[#d8cfc0] bg-white px-3 py-2.5 text-sm outline-none ring-[#0d5c54]/25 focus:ring-2"
               placeholder="What made this moment special?"
             />
           </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
-              <span className="text-[#5c7a78]">Trip name</span>
+              <span className="font-medium text-[#5f726f]">Trip name</span>
               <input
                 name="trip_name"
-                className="mt-1 w-full rounded-xl border border-[#ddd5c8] bg-white px-3 py-2 text-sm outline-none ring-[#0f5c55]/30 focus:ring-2"
+                className="mt-1.5 w-full rounded-xl border border-[#d8cfc0] bg-white px-3 py-2.5 text-sm outline-none ring-[#0d5c54]/25 focus:ring-2"
                 placeholder="Summer in Lisbon"
               />
             </label>
             <label className="block text-sm">
-              <span className="text-[#5c7a78]">Location</span>
+              <span className="font-medium text-[#5f726f]">Location</span>
               <input
                 name="location"
-                className="mt-1 w-full rounded-xl border border-[#ddd5c8] bg-white px-3 py-2 text-sm outline-none ring-[#0f5c55]/30 focus:ring-2"
+                className="mt-1.5 w-full rounded-xl border border-[#d8cfc0] bg-white px-3 py-2.5 text-sm outline-none ring-[#0d5c54]/25 focus:ring-2"
                 placeholder="Alfama, Portugal"
               />
             </label>
           </div>
 
           <label className="block text-sm">
-            <span className="text-[#5c7a78]">Date</span>
+            <span className="font-medium text-[#5f726f]">Date</span>
             <input
               name="taken_on"
               type="date"
-              className="mt-1 w-full rounded-xl border border-[#ddd5c8] bg-white px-3 py-2 text-sm outline-none ring-[#0f5c55]/30 focus:ring-2"
+              className="mt-1.5 w-full rounded-xl border border-[#d8cfc0] bg-white px-3 py-2.5 text-sm outline-none ring-[#0d5c54]/25 focus:ring-2"
             />
           </label>
 
           <button
             type="submit"
             disabled={uploading || !preview}
-            className="rounded-full bg-[#0f5c55] py-3 text-sm font-medium text-[#f4f0e8] disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-full bg-[#0d5c54] py-3.5 text-sm font-semibold text-[#f4f0e8] shadow-[0_4px_14px_rgba(13,92,84,0.35)] disabled:cursor-not-allowed disabled:opacity-50"
           >
             {uploading ? "Saving…" : "Save to gallery"}
           </button>
@@ -341,8 +492,8 @@ function DropZone({
       onDragOver={onDragOver}
       onDragLeave={onDragLeave}
       onDrop={onDrop}
-      className={`relative flex min-h-[180px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition ${
-        dragOver ? "border-[#0f5c55] bg-[#e8f3f1]" : "border-[#d4cdc0] bg-white"
+      className={`relative flex min-h-[200px] cursor-pointer flex-col items-center justify-center overflow-hidden rounded-xl border-2 border-dashed transition ${
+        dragOver ? "border-[#0d5c54] bg-[#e3f0ee]" : "border-[#d4cdc0] bg-white"
       }`}
       onClick={onPick}
       onKeyDown={(e) => e.key === "Enter" && onPick()}
@@ -360,9 +511,7 @@ function DropZone({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <p className="px-4 text-center text-sm text-[#5c7a78]">
-          Drag a photo here or tap to choose
-        </p>
+        <p className="px-4 text-center text-sm text-[#5f726f]">Drag a photo here or tap to choose</p>
       )}
     </div>
   );

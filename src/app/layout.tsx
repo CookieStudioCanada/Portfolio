@@ -5,7 +5,7 @@ import "./globals.css";
 const display = Cormorant_Garamond({
   variable: "--font-display",
   subsets: ["latin"],
-  weight: ["500", "600"],
+  weight: ["500", "600", "700"],
 });
 
 const sans = DM_Sans({
@@ -16,13 +16,13 @@ const sans = DM_Sans({
 
 export const metadata: Metadata = {
   title: "Voyage — Trip memories",
-  description: "A private gallery for Pierre-Marc's travel photos.",
+  description: "Pierre-Marc's travel photo gallery for Project Voyage.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans text-[#142422]">{children}</body>
     </html>
   );
 }
