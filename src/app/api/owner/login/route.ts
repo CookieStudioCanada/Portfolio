@@ -11,7 +11,7 @@ import { assertSameOriginMutation, MutationRejected } from "@/lib/request-guard"
 export async function POST(request: Request) {
   if (!uploadPasswordConfigured()) {
     return NextResponse.json(
-      { error: "Owner password is not configured yet. Set GALLERY_UPLOAD_PASSWORD in App Secrets." },
+      { error: "Mot de passe propriétaire non configuré. Définissez GALLERY_UPLOAD_PASSWORD dans les secrets d’application." },
       { status: 503, headers: PRIVATE_NO_STORE },
     );
   }
@@ -28,7 +28,7 @@ export async function POST(request: Request) {
   const body = (await request.json().catch(() => null)) as { password?: string } | null;
   const password = body?.password ?? "";
   if (!verifyUploadPassword(password)) {
-    return NextResponse.json({ error: "Wrong password." }, { status: 401, headers: PRIVATE_NO_STORE });
+    return NextResponse.json({ error: "Mot de passe incorrect." }, { status: 401, headers: PRIVATE_NO_STORE });
   }
 
   const token = await createOwnerSession();
