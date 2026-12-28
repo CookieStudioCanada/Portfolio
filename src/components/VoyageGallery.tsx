@@ -46,6 +46,7 @@ export function VoyageGallery() {
   const [editPhoto, setEditPhoto] = useState<PhotoListItem | null>(null);
   const [renameSectionTitle, setRenameSectionTitle] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
+  const [navOpen, setNavOpen] = useState(false);
 
   const refreshAccess = useCallback(async () => {
     const res = await fetch("/api/me", { cache: "no-store", credentials: "same-origin" });
@@ -144,16 +145,16 @@ export function VoyageGallery() {
   return (
     <div className="voyage-canvas voyage-safe-bottom relative flex min-h-full min-h-[100dvh] flex-col">
       <header className="sticky top-0 z-20 border-b-4 border-[#6C5CE7]/30 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
-        <div className="mx-auto flex max-w-5xl flex-col gap-3 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-8 sm:py-4">
-          <div className="min-w-0">
-            <h1 className="font-display text-2xl font-bold leading-tight tracking-tight text-[#1e1b4b] sm:text-4xl">
-              Le carnet de voyage de{" "}
-              <span className="bg-gradient-to-r from-[#FF6B9D] via-[#6C5CE7] to-[#00B894] bg-clip-text text-transparent">
-                Pierre-Marc
-              </span>
-            </h1>
-          </div>
-          <div className="flex w-full items-center justify-between gap-2 sm:w-auto sm:justify-end">
+        <div className="relative mx-auto flex max-w-5xl items-center gap-2 px-4 py-2.5 sm:justify-between sm:px-8 sm:py-4">
+          <h1 className="min-w-0 flex-1 font-display text-base font-bold leading-snug tracking-tight text-[#1e1b4b] sm:text-3xl">
+            <span className="hidden sm:inline">Le carnet de voyage de </span>
+            <span className="sm:hidden">Carnet · </span>
+            <span className="bg-gradient-to-r from-[#FF6B9D] via-[#6C5CE7] to-[#00B894] bg-clip-text text-transparent">
+              Pierre-Marc
+            </span>
+          </h1>
+
+          <div className="hidden shrink-0 items-center gap-2 sm:flex">
             {photos.length > 0 && (
               <div className="rounded-full border-2 border-[#6C5CE7]/25 bg-white p-0.5 shadow-sm">
                 <ViewToggle view={view} onChange={setView} />
@@ -163,7 +164,7 @@ export function VoyageGallery() {
               <button
                 type="button"
                 onClick={() => openUpload("")}
-                className="voyage-touch hidden min-h-11 rounded-full bg-gradient-to-r from-[#FF6B9D] to-[#6C5CE7] px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#6C5CE7]/30 transition active:scale-95 sm:inline-flex"
+                className="voyage-touch min-h-11 rounded-full bg-gradient-to-r from-[#FF6B9D] to-[#6C5CE7] px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#6C5CE7]/30 transition active:scale-95"
               >
                 + Ajouter
               </button>
@@ -171,12 +172,38 @@ export function VoyageGallery() {
               <button
                 type="button"
                 onClick={() => setOwnerLoginOpen(true)}
-                className="voyage-touch hidden min-h-11 rounded-full border-2 border-[#6C5CE7] bg-white px-4 py-2 text-sm font-bold text-[#6C5CE7] sm:inline-flex"
+                className="voyage-touch min-h-11 rounded-full border-2 border-[#6C5CE7] bg-white px-4 py-2 text-sm font-bold text-[#6C5CE7]"
               >
                 Accès propriétaire
               </button>
             )}
           </div>
+
+          <MobileNavMenu
+            open={navOpen}
+            onToggle={() => setNavOpen((v) => !v)}
+            onClose={() => setNavOpen(false)}
+            view={view}
+            onViewChange={(v) => {
+              setView(v);
+              setNavOpen(false);
+            }}
+            showViewToggle={photos.length > 0}
+            canEdit={canEdit}
+            onAdd={() => {
+              openUpload("");
+              setNavOpen(false);
+            }}
+            onOwnerKey={() => {
+              setOwnerLoginOpen(true);
+              setNavOpen(false);
+            }}
+            onLogout={async () => {
+              await fetch("/api/owner/logout", { method: "POST", credentials: "same-origin" });
+              setCanEdit(false);
+              setNavOpen(false);
+            }}
+          />
         </div>
       </header>
 
@@ -251,7 +278,7 @@ export function VoyageGallery() {
         )}
       </main>
 
-      {canEdit ? (
+      {canEdit && (
         <button
           type="button"
           onClick={() => openUpload("")}
@@ -259,14 +286,6 @@ export function VoyageGallery() {
           aria-label="Ajouter une photo"
         >
           +
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={() => setOwnerLoginOpen(true)}
-          className="voyage-touch fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-30 min-h-11 rounded-full border-2 border-[#6C5CE7] bg-white px-4 py-3 text-sm font-bold text-[#6C5CE7] shadow-lg sm:hidden"
-        >
-          Clé
         </button>
       )}
 
@@ -342,6 +361,104 @@ export function VoyageGallery() {
             }
           }}
         />
+      )}
+    </div>
+  );
+}
+
+function MobileNavMenu({
+  open,
+  onToggle,
+  onClose,
+  view,
+  onViewChange,
+  showViewToggle,
+  canEdit,
+  onAdd,
+  onOwnerKey,
+  onLogout,
+}: {
+  open: boolean;
+  onToggle: () => void;
+  onClose: () => void;
+  view: ViewMode;
+  onViewChange: (v: ViewMode) => void;
+  showViewToggle: boolean;
+  canEdit: boolean;
+  onAdd: () => void;
+  onOwnerKey: () => void;
+  onLogout: () => Promise<void>;
+}) {
+  return (
+    <div className="relative shrink-0 sm:hidden">
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={open}
+        aria-haspopup="menu"
+        aria-label="Menu"
+        className="voyage-touch flex h-11 w-11 items-center justify-center rounded-xl border-2 border-[#6C5CE7]/35 bg-white text-[#6C5CE7] shadow-sm"
+      >
+        <span className="flex flex-col gap-1" aria-hidden>
+          <span className="block h-0.5 w-5 rounded-full bg-current" />
+          <span className="block h-0.5 w-5 rounded-full bg-current" />
+          <span className="block h-0.5 w-5 rounded-full bg-current" />
+        </span>
+      </button>
+      {open && (
+        <>
+          <button type="button" className="fixed inset-0 z-40 cursor-default bg-transparent" aria-label="Fermer le menu" onClick={onClose} />
+          <div
+            role="menu"
+            className="absolute right-0 z-50 mt-2 min-w-[11rem] overflow-hidden rounded-2xl border-2 border-[#6C5CE7]/25 bg-white py-1 shadow-xl"
+          >
+            {showViewToggle && (
+              <>
+                <p className="px-4 pb-1 pt-2 text-[10px] font-bold uppercase tracking-wide text-[#6C5CE7]">Format</p>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => onViewChange("feed")}
+                  className={`voyage-touch flex w-full px-4 py-3 text-left text-sm font-bold ${
+                    view === "feed" ? "bg-[#6C5CE7]/15 text-[#6C5CE7]" : "text-[#1e1b4b]"
+                  }`}
+                >
+                  Fil
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => onViewChange("grid")}
+                  className={`voyage-touch flex w-full px-4 py-3 text-left text-sm font-bold ${
+                    view === "grid" ? "bg-[#6C5CE7]/15 text-[#6C5CE7]" : "text-[#1e1b4b]"
+                  }`}
+                >
+                  Grille
+                </button>
+                <div className="my-1 border-t border-[#6C5CE7]/15" />
+              </>
+            )}
+            {canEdit ? (
+              <>
+                <button type="button" role="menuitem" onClick={onAdd} className="voyage-touch w-full px-4 py-3 text-left text-sm font-bold text-[#1e1b4b]">
+                  + Ajouter une photo
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => void onLogout()}
+                  className="voyage-touch w-full px-4 py-3 text-left text-sm font-bold text-[#FF6B9D]"
+                >
+                  Quitter (propriétaire)
+                </button>
+              </>
+            ) : (
+              <button type="button" role="menuitem" onClick={onOwnerKey} className="voyage-touch w-full px-4 py-3 text-left text-sm font-bold text-[#6C5CE7]">
+                Clé 🔑
+              </button>
+            )}
+          </div>
+        </>
       )}
     </div>
   );
