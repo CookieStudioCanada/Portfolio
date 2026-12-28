@@ -81,9 +81,6 @@ export function VoyageGallery() {
       <header className="sticky top-0 z-20 border-b-4 border-[#6C5CE7]/30 bg-white/80 backdrop-blur-xl">
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
           <div>
-            <p className="font-display text-xs font-bold uppercase tracking-[0.2em] text-[#6C5CE7]">
-              Project Voyage
-            </p>
             <h1 className="font-display text-3xl font-bold tracking-tight text-[#1e1b4b] sm:text-4xl">
               Pierre-Marc&apos;s{" "}
               <span className="bg-gradient-to-r from-[#FF6B9D] via-[#6C5CE7] to-[#00B894] bg-clip-text text-transparent">
