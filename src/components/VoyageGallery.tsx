@@ -17,7 +17,7 @@ function slugify(title: string): string {
 function formatDate(value: string | null) {
   if (!value) return "";
   try {
-    return new Intl.DateTimeFormat("en-CA", {
+    return new Intl.DateTimeFormat("fr-CA", {
       month: "short",
       day: "numeric",
       year: "numeric",
@@ -52,23 +52,23 @@ export function VoyageGallery() {
   const refresh = useCallback(async () => {
     setError(null);
     const res = await fetch("/api/photos", { cache: "no-store" });
-    if (!res.ok) throw new Error("Could not load photos");
+    if (!res.ok) throw new Error("Impossible de charger les photos");
     const data = (await res.json()) as { photos: PhotoListItem[] };
     setPhotos(data.photos);
   }, []);
 
   useEffect(() => {
     refresh()
-      .catch(() => setError("Could not load your trip photos."))
+      .catch(() => setError("Impossible de charger vos photos de voyage."))
       .finally(() => setLoading(false));
     refreshAccess().catch(() => setCanEdit(false));
   }, [refresh, refreshAccess]);
 
   async function handleDelete(id: string) {
-    if (!confirm("Remove this photo from your gallery?")) return;
+    if (!confirm("Retirer cette photo de la galerie ?")) return;
     const res = await fetch(`/api/photos/${id}`, { method: "DELETE" });
     if (!res.ok) {
-      setError("Could not delete photo.");
+      setError("Impossible de supprimer la photo.");
       return;
     }
     setPhotos((prev) => prev.filter((p) => p.id !== id));
@@ -82,9 +82,9 @@ export function VoyageGallery() {
         <div className="mx-auto flex max-w-5xl items-center justify-between gap-3 px-4 py-4 sm:px-8">
           <div>
             <h1 className="font-display text-3xl font-bold tracking-tight text-[#1e1b4b] sm:text-4xl">
-              Pierre-Marc&apos;s{" "}
+              Le carnet de voyage de{" "}
               <span className="bg-gradient-to-r from-[#FF6B9D] via-[#6C5CE7] to-[#00B894] bg-clip-text text-transparent">
-                Voyage Log
+                Pierre-Marc
               </span>
             </h1>
           </div>
@@ -100,7 +100,7 @@ export function VoyageGallery() {
                 onClick={() => setUploadOpen(true)}
                 className="hidden rounded-full bg-gradient-to-r from-[#FF6B9D] to-[#6C5CE7] px-5 py-2.5 text-sm font-bold text-white shadow-lg shadow-[#6C5CE7]/30 transition hover:scale-[1.03] active:scale-95 sm:inline-flex"
               >
-                + Add snap
+                + Ajouter
               </button>
             ) : (
               <button
@@ -108,7 +108,7 @@ export function VoyageGallery() {
                 onClick={() => setOwnerLoginOpen(true)}
                 className="hidden rounded-full border-2 border-[#6C5CE7] bg-white px-4 py-2 text-sm font-bold text-[#6C5CE7] sm:inline-flex"
               >
-                Owner key
+                Accès propriétaire
               </button>
             )}
           </div>
@@ -118,7 +118,7 @@ export function VoyageGallery() {
       <section className="relative mx-auto w-full max-w-5xl px-4 pb-4 pt-6 sm:px-8 sm:pt-8">
         <div className="inline-block rotate-[-1deg] rounded-2xl border-2 border-dashed border-[#FDCB6E] bg-white/90 px-4 py-3 shadow-md">
           <p className="max-w-xl font-display text-lg font-semibold leading-snug text-[#1e1b4b] sm:text-xl">
-            Stamps, stories &amp; sunsets — one colorful wall of everywhere you&apos;ve wandered. 🌍
+            Suivez-moi dans mes aventures. 🌍
           </p>
         </div>
       </section>
@@ -180,7 +180,7 @@ export function VoyageGallery() {
           type="button"
           onClick={() => setUploadOpen(true)}
           className="fixed bottom-6 right-5 z-30 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-[#FF6B9D] to-[#6C5CE7] text-3xl font-bold text-white shadow-xl active:scale-95 sm:hidden"
-          aria-label="Add photo"
+          aria-label="Ajouter une photo"
         >
           +
         </button>
@@ -190,12 +190,12 @@ export function VoyageGallery() {
           onClick={() => setOwnerLoginOpen(true)}
           className="fixed bottom-6 right-5 z-30 rounded-full border-2 border-[#6C5CE7] bg-white px-4 py-3 text-sm font-bold text-[#6C5CE7] shadow-lg sm:hidden"
         >
-          Key
+          Clé
         </button>
       )}
 
       <footer className="border-t-4 border-[#FF6B9D]/20 py-8 text-center font-display text-sm font-semibold text-[#6C5CE7]">
-        Made with wanderlust · Pierre-Marc ✨
+        Avec esprit d&apos;aventure · Pierre-Marc ✨
       </footer>
 
       {ownerLoginOpen && (
@@ -215,7 +215,7 @@ export function VoyageGallery() {
             });
             const body = (await res.json()) as { error?: string };
             if (!res.ok) {
-              setLoginError(body.error || "Login failed");
+              setLoginError(body.error || "Échec de la connexion");
               return;
             }
             await refreshAccess();
@@ -234,11 +234,11 @@ export function VoyageGallery() {
             try {
               const res = await fetch("/api/photos", { method: "POST", body: form });
               const body = (await res.json()) as { error?: string; photo?: PhotoListItem };
-              if (!res.ok) throw new Error(body.error || "Upload failed");
+              if (!res.ok) throw new Error(body.error || "Échec du téléversement");
               if (body.photo) setPhotos((prev) => [body.photo!, ...prev]);
               setUploadOpen(false);
             } catch (e) {
-              setError(e instanceof Error ? e.message : "Upload failed");
+              setError(e instanceof Error ? e.message : "Échec du téléversement");
             } finally {
               setUploading(false);
             }
@@ -259,7 +259,7 @@ function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode
           view === "feed" ? "bg-gradient-to-r from-[#FF6B9D] to-[#6C5CE7] text-white" : "text-[#6C5CE7] hover:bg-[#6C5CE7]/10"
         }`}
       >
-        Feed
+        Fil
       </button>
       <button
         type="button"
@@ -268,7 +268,7 @@ function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode
           view === "grid" ? "bg-gradient-to-r from-[#FF6B9D] to-[#6C5CE7] text-white" : "text-[#6C5CE7] hover:bg-[#6C5CE7]/10"
         }`}
       >
-        Grid
+        Grille
       </button>
     </>
   );
@@ -310,7 +310,7 @@ function FeedCard({
       className="overflow-hidden rounded-[1.25rem] border-[3px] bg-white shadow-lg"
       style={{ borderColor: palette.stripe }}
     >
-      <PhotoFrame src={photoImageUrl(photo.id)} alt={photo.caption || photo.trip_name || "Trip photo"} tall />
+      <PhotoFrame src={photoImageUrl(photo.id)} alt={photo.caption || photo.trip_name || "Photo de voyage"} tall />
       <div className="space-y-3 px-5 py-5">
         <MetaRow photo={photo} showTripName={showTripName} />
         {photo.caption && <p className="text-[15px] leading-relaxed text-[#1e1b4b]">{photo.caption}</p>}
@@ -321,7 +321,7 @@ function FeedCard({
               onClick={onDelete}
               className="text-xs font-bold text-[#FF6B9D] hover:underline"
             >
-              Remove
+              Retirer
             </button>
           </div>
         )}
@@ -351,7 +351,7 @@ function GridCard({
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src={photoImageUrl(photo.id)}
-        alt={photo.caption || photo.trip_name || "Trip photo"}
+        alt={photo.caption || photo.trip_name || "Photo de voyage"}
         className="h-full w-full object-cover transition duration-300 group-hover:scale-[1.03]"
         loading="lazy"
       />
@@ -364,7 +364,7 @@ function GridCard({
             onClick={onDelete}
             className="mt-2 self-end text-[10px] font-medium uppercase tracking-wide text-white/90"
           >
-            Remove
+            Retirer
           </button>
         )}
       </div>
@@ -412,9 +412,9 @@ function EmptyState({ canEdit, onUpload }: { canEdit: boolean; onUpload: () => v
       <div className="voyage-wiggle mb-6 flex h-20 w-20 items-center justify-center rounded-3xl bg-gradient-to-br from-[#FF6B9D] to-[#6C5CE7] text-4xl text-white shadow-lg">
         🧳
       </div>
-      <p className="font-display text-3xl font-bold text-[#1e1b4b]">First stamp goes here!</p>
+      <p className="font-display text-3xl font-bold text-[#1e1b4b]">La première étape commence ici !</p>
       <p className="mt-3 max-w-md text-sm leading-relaxed text-[#6C5CE7]">
-        Friends can scroll your wall with just the link. Pop in with your owner key to start chapter one.
+        Tout le monde peut parcourir la galerie avec le lien. Connectez-vous en tant que propriétaire pour publier le premier chapitre.
       </p>
       {canEdit && (
         <button
@@ -422,7 +422,7 @@ function EmptyState({ canEdit, onUpload }: { canEdit: boolean; onUpload: () => v
           onClick={onUpload}
           className="mt-10 rounded-full bg-gradient-to-r from-[#00B894] to-[#6C5CE7] px-8 py-3 text-sm font-bold text-white shadow-lg hover:scale-[1.02]"
         >
-          Drop your first snap 📸
+          Téléverser ma première photo 📸
         </button>
       )}
     </div>
@@ -444,12 +444,12 @@ function OwnerLoginDialog({
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1e1b4b]/55 p-4 backdrop-blur-sm">
       <div className="w-full max-w-sm rounded-3xl border-4 border-[#6C5CE7]/30 bg-white p-6 shadow-2xl">
-        <h2 className="font-display text-2xl font-bold text-[#1e1b4b]">Owner key 🔑</h2>
+        <h2 className="font-display text-2xl font-bold text-[#1e1b4b]">Accès propriétaire 🔑</h2>
         <p className="mt-2 text-sm text-[#6C5CE7]">
-          Your secret password unlocks uploads and edits on Pierre-Marc&apos;s wall.
+          Votre mot de passe permet d&apos;ajouter ou de retirer des photos sur ce mur.
         </p>
         <label className="mt-4 block text-sm">
-          <span className="font-bold text-[#1e1b4b]">Password</span>
+          <span className="font-bold text-[#1e1b4b]">Mot de passe</span>
           <input
             type="password"
             autoComplete="current-password"
@@ -465,7 +465,7 @@ function OwnerLoginDialog({
             onClick={onClose}
             className="flex-1 rounded-full border-2 border-[#6C5CE7]/40 py-2.5 text-sm font-bold text-[#6C5CE7]"
           >
-            Never mind
+            Annuler
           </button>
           <button
             type="button"
@@ -480,7 +480,7 @@ function OwnerLoginDialog({
             }}
             className="flex-1 rounded-full bg-gradient-to-r from-[#FF6B9D] to-[#6C5CE7] py-2.5 text-sm font-bold text-white disabled:opacity-50"
           >
-            {busy ? "…" : "Let me in"}
+            {busy ? "…" : "Entrer"}
           </button>
         </div>
       </div>
@@ -535,14 +535,14 @@ function UploadDialog({
         <div className="border-b-2 border-[#FDCB6E]/40 bg-gradient-to-r from-[#FFE8F1] via-[#ECE9FF] to-[#DFFFF6] px-5 py-4 sm:px-6">
           <div className="flex items-start justify-between gap-2">
             <h2 id="upload-title" className="font-display text-2xl font-bold text-[#1e1b4b]">
-              New snap! 📸
+              Nouvelle photo ! 📸
             </h2>
             <button
               type="button"
               onClick={onClose}
               disabled={uploading}
               className="text-2xl font-bold text-[#6C5CE7] hover:text-[#FF6B9D]"
-              aria-label="Close"
+              aria-label="Fermer"
             >
               ✕
             </button>
@@ -571,26 +571,26 @@ function UploadDialog({
           />
 
           <label className="block text-sm">
-            <span className="font-bold text-[#1e1b4b]">Caption</span>
+            <span className="font-bold text-[#1e1b4b]">Légende</span>
             <textarea
               name="caption"
               rows={2}
               className="mt-1.5 w-full resize-none rounded-xl border-2 border-[#6C5CE7]/25 bg-[#FFF8F0] px-3 py-2.5 text-sm outline-none focus:border-[#6C5CE7] focus:ring-2 focus:ring-[#6C5CE7]/20"
-              placeholder="What made this moment special?"
+              placeholder="Qu&apos;est-ce qui rend ce moment spécial ?"
             />
           </label>
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
-              <span className="font-bold text-[#1e1b4b]">Trip name (chapter)</span>
+              <span className="font-bold text-[#1e1b4b]">Nom du voyage (chapitre)</span>
               <input
                 name="trip_name"
                 className="mt-1.5 w-full rounded-xl border-2 border-[#6C5CE7]/25 bg-[#FFF8F0] px-3 py-2.5 text-sm outline-none focus:border-[#6C5CE7] focus:ring-2 focus:ring-[#6C5CE7]/20"
-                placeholder="Summer in Lisbon"
+                placeholder="Été à Lisbonne"
               />
             </label>
             <label className="block text-sm">
-              <span className="font-bold text-[#1e1b4b]">Location</span>
+              <span className="font-bold text-[#1e1b4b]">Lieu</span>
               <input
                 name="location"
                 className="mt-1.5 w-full rounded-xl border-2 border-[#6C5CE7]/25 bg-[#FFF8F0] px-3 py-2.5 text-sm outline-none focus:border-[#6C5CE7] focus:ring-2 focus:ring-[#6C5CE7]/20"
@@ -613,7 +613,7 @@ function UploadDialog({
             disabled={uploading || !preview}
             className="rounded-full bg-gradient-to-r from-[#00B894] to-[#6C5CE7] py-3.5 text-sm font-bold text-white shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
           >
-            {uploading ? "Saving…" : "Pin it to the wall ✨"}
+            {uploading ? "Enregistrement…" : "Afficher dans la galerie ✨"}
           </button>
         </form>
       </div>
@@ -663,7 +663,7 @@ function DropZone({
         // eslint-disable-next-line @next/next/no-img-element
         <img src={preview} alt="" className="absolute inset-0 h-full w-full object-cover" />
       ) : (
-        <p className="px-4 text-center text-sm font-semibold text-[#6C5CE7]">Drop a photo here or tap to choose 🎨</p>
+        <p className="px-4 text-center text-sm font-semibold text-[#6C5CE7]">Déposez une photo ici ou touchez pour choisir 🎨</p>
       )}
     </div>
   );

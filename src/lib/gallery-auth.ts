@@ -13,14 +13,14 @@ export async function requireGalleryOwner(request: Request): Promise<GalleryOwne
   const identity = await getIdentity(request);
   if (identity.verified && identity.stage === "preview") {
     return NextResponse.json(
-      { error: "Uploads and deletes are disabled in preview. Open the live app to change your gallery." },
+      { error: "Les téléversements et suppressions sont désactivés en prévisualisation. Ouvrez l’application en ligne pour modifier la galerie." },
       { status: 403, headers: PRIVATE_NO_STORE },
     );
   }
 
   if (!(await canManageGallery(request))) {
     return NextResponse.json(
-      { error: "Gallery owner access required. Use Owner login on the site." },
+      { error: "Accès propriétaire requis. Utilisez la connexion propriétaire sur le site." },
       { status: 403, headers: PRIVATE_NO_STORE },
     );
   }

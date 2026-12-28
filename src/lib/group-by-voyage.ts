@@ -1,6 +1,6 @@
 import type { PhotoListItem } from "@/lib/photo-types";
 
-export const UNCATEGORIZED_VOYAGE = "Uncategorized";
+export const UNCATEGORIZED_VOYAGE = "Sans chapitre";
 
 export type VoyageSection = {
   title: string;

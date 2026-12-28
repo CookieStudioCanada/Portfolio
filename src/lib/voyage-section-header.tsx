@@ -21,7 +21,7 @@ export function VoyageSectionHeader({ id, title, count }: { id: string; title: s
               {title}
             </h2>
             <p className="mt-0.5 text-sm font-medium opacity-80" style={{ color: palette.ink }}>
-              {count} {count === 1 ? "snap" : "snaps"}
+              {count} {count === 1 ? "photo" : "photos"}
             </p>
           </div>
         </div>
