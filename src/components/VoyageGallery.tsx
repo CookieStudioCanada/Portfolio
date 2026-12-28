@@ -30,7 +30,16 @@ export function VoyageGallery() {
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [canEdit, setCanEdit] = useState(false);
+  const [ownerLoginOpen, setOwnerLoginOpen] = useState(false);
+  const [loginError, setLoginError] = useState<string | null>(null);
   const [view, setView] = useState<ViewMode>("feed");
+
+  const refreshAccess = useCallback(async () => {
+    const res = await fetch("/api/me", { cache: "no-store", credentials: "same-origin" });
+    const data = (await res.json()) as { canEdit?: boolean; ownerLoginAvailable?: boolean };
+    setCanEdit(Boolean(data.canEdit));
+    return data;
+  }, []);
 
   const refresh = useCallback(async () => {
     setError(null);
@@ -44,11 +53,8 @@ export function VoyageGallery() {
     refresh()
       .catch(() => setError("Could not load your trip photos."))
       .finally(() => setLoading(false));
-    fetch("/api/me", { cache: "no-store" })
-      .then((r) => r.json())
-      .then((data: { canEdit?: boolean }) => setCanEdit(Boolean(data.canEdit)))
-      .catch(() => setCanEdit(false));
-  }, [refresh]);
+    refreshAccess().catch(() => setCanEdit(false));
+  }, [refresh, refreshAccess]);
 
   async function handleDelete(id: string) {
     if (!confirm("Remove this photo from your gallery?")) return;
@@ -80,13 +86,21 @@ export function VoyageGallery() {
                 <ViewToggle view={view} onChange={setView} />
               </div>
             )}
-            {canEdit && (
+            {canEdit ? (
               <button
                 type="button"
                 onClick={() => setUploadOpen(true)}
                 className="hidden rounded-full bg-[#0d5c54] px-5 py-2.5 text-sm font-medium text-[#f4f0e8] shadow-[0_4px_14px_rgba(13,92,84,0.35)] transition hover:bg-[#0a4a44] active:scale-[0.98] sm:inline-flex"
               >
                 Add photo
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setOwnerLoginOpen(true)}
+                className="hidden rounded-full border border-[#0d5c54] bg-white/80 px-4 py-2 text-sm font-medium text-[#0d5c54] sm:inline-flex"
+              >
+                Owner login
               </button>
             )}
           </div>
@@ -130,7 +144,7 @@ export function VoyageGallery() {
         )}
       </main>
 
-      {canEdit && (
+      {canEdit ? (
         <button
           type="button"
           onClick={() => setUploadOpen(true)}
@@ -139,11 +153,45 @@ export function VoyageGallery() {
         >
           +
         </button>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setOwnerLoginOpen(true)}
+          className="fixed bottom-6 right-5 z-30 rounded-full border-2 border-[#0d5c54] bg-[#faf7f1] px-4 py-3 text-sm font-semibold text-[#0d5c54] shadow-lg sm:hidden"
+        >
+          Owner
+        </button>
       )}
 
       <footer className="border-t border-[#d8cfc0]/60 py-8 text-center text-xs text-[#7a8785]">
         Project Voyage · Pierre-Marc
       </footer>
+
+      {ownerLoginOpen && (
+        <OwnerLoginDialog
+          error={loginError}
+          onClose={() => {
+            setOwnerLoginOpen(false);
+            setLoginError(null);
+          }}
+          onLogin={async (password) => {
+            setLoginError(null);
+            const res = await fetch("/api/owner/login", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ password }),
+            });
+            const body = (await res.json()) as { error?: string };
+            if (!res.ok) {
+              setLoginError(body.error || "Login failed");
+              return;
+            }
+            await refreshAccess();
+            setOwnerLoginOpen(false);
+          }}
+        />
+      )}
 
       {uploadOpen && (
         <UploadDialog
@@ -332,6 +380,65 @@ function EmptyState({ canEdit, onUpload }: { canEdit: boolean; onUpload: () => v
           Upload your first photo
         </button>
       )}
+    </div>
+  );
+}
+
+function OwnerLoginDialog({
+  onClose,
+  onLogin,
+  error,
+}: {
+  onClose: () => void;
+  onLogin: (password: string) => Promise<void>;
+  error: string | null;
+}) {
+  const [password, setPassword] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0f2e2c]/50 p-4 backdrop-blur-[2px]">
+      <div className="w-full max-w-sm rounded-2xl border border-[#d8cfc0] bg-[#faf7f1] p-6 shadow-2xl">
+        <h2 className="font-serif text-xl text-[#0f2e2c]">Gallery owner</h2>
+        <p className="mt-2 text-sm text-[#5f726f]">
+          Enter your upload password to add or remove photos on this public site.
+        </p>
+        <label className="mt-4 block text-sm">
+          <span className="font-medium text-[#5f726f]">Password</span>
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className="mt-1.5 w-full rounded-xl border border-[#d8cfc0] bg-white px-3 py-2.5 text-sm outline-none ring-[#0d5c54]/25 focus:ring-2"
+          />
+        </label>
+        {error && <p className="mt-2 text-sm text-red-800">{error}</p>}
+        <div className="mt-5 flex gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex-1 rounded-full border border-[#d8cfc0] py-2.5 text-sm text-[#5f726f]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={busy || password.length === 0}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onLogin(password);
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="flex-1 rounded-full bg-[#0d5c54] py-2.5 text-sm font-medium text-white disabled:opacity-50"
+          >
+            {busy ? "…" : "Continue"}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }

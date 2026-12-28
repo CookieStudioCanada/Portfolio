@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { getIdentity } from "../../../../cursor/identity";
-import { isGalleryOwner } from "@/lib/gallery-owner";
+import { canManageGallery } from "@/lib/gallery-access";
 import { PRIVATE_NO_STORE } from "@/lib/gallery-auth";
+import { uploadPasswordConfigured } from "@/lib/owner-session";
 
 export async function GET(request: Request) {
-  const identity = await getIdentity(request);
-  if (!identity.verified) {
-    return NextResponse.json({ canEdit: false }, { headers: PRIVATE_NO_STORE });
-  }
-  return NextResponse.json({ canEdit: isGalleryOwner(identity) }, { headers: PRIVATE_NO_STORE });
+  const canEdit = await canManageGallery(request);
+  return NextResponse.json(
+    { canEdit, ownerLoginAvailable: uploadPasswordConfigured() },
+    { headers: PRIVATE_NO_STORE },
+  );
 }
