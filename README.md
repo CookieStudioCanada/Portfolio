@@ -20,7 +20,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Publish
 
-Browsing is public when the app visibility is **Public** in Grok Build; **Add photo** / **Remove** still require you to be signed in as the owner.
+Browsing is public when the app visibility is **Public** in Grok Build. **Add photo** / **Remove** require a signed-in **gallery owner**: set `GALLERY_OWNER_EMAIL` (App Secrets) to the Cursor account email you sign in with.
 
 ```bash
 npm run build

@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
-import { requireIdentity } from "../../cursor/identity";
+import { requireIdentity, type VerifiedIdentity } from "../../cursor/identity";
+import { isGalleryOwner } from "@/lib/gallery-owner";
 
 export const PRIVATE_NO_STORE = { "cache-control": "private, no-store" } as const;
 
-export type GalleryViewer = {
+export type GalleryOwner = {
   sub: string;
+  identity: VerifiedIdentity;
 };
 
-export async function requireGalleryViewer(request: Request): Promise<GalleryViewer | Response> {
+export async function requireGalleryOwner(request: Request): Promise<GalleryOwner | Response> {
   const identity = await requireIdentity(request);
   if (identity instanceof Response) return identity;
 
@@ -18,5 +20,9 @@ export async function requireGalleryViewer(request: Request): Promise<GalleryVie
     );
   }
 
-  return { sub: identity.sub };
+  if (!isGalleryOwner(identity)) {
+    return NextResponse.json({ error: "Only the gallery owner can change photos." }, { status: 403, headers: PRIVATE_NO_STORE });
+  }
+
+  return { sub: identity.sub, identity };
 }

@@ -1,14 +1,16 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { sql, type TripPhotoRow } from "@/lib/db";
-import { PRIVATE_NO_STORE, requireGalleryViewer } from "@/lib/gallery-auth";
+import { PRIVATE_NO_STORE, requireGalleryOwner } from "@/lib/gallery-auth";
 import {
   ALLOWED_IMAGE_TYPES,
+  MAX_GALLERY_STORAGE_BYTES,
   MAX_IMAGE_BYTES,
   MAX_PHOTOS_PER_VIEWER,
   MAX_UPLOAD_BODY_BYTES,
   type PhotoListItem,
 } from "@/lib/photo-types";
+import { BodyTooLargeError, readRequestBodyWithLimit } from "@/lib/read-body-limit";
 import { assertSameOriginMutation, MutationRejected } from "@/lib/request-guard";
 
 const PUBLIC_LIST_HEADERS = { "cache-control": "public, max-age=60, s-maxage=60" } as const;
@@ -35,8 +37,8 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const viewer = await requireGalleryViewer(request);
-  if (viewer instanceof Response) return viewer;
+  const owner = await requireGalleryOwner(request);
+  if (owner instanceof Response) return owner;
 
   try {
     assertSameOriginMutation(request);
@@ -47,17 +49,25 @@ export async function POST(request: Request) {
     throw e;
   }
 
-  const contentLength = request.headers.get("content-length");
-  if (contentLength) {
-    const bytes = Number(contentLength);
-    if (Number.isFinite(bytes) && bytes > MAX_UPLOAD_BODY_BYTES) {
+  let bodyBuffer: ArrayBuffer;
+  try {
+    bodyBuffer = await readRequestBodyWithLimit(request, MAX_UPLOAD_BODY_BYTES);
+  } catch (e) {
+    if (e instanceof BodyTooLargeError) {
       return NextResponse.json({ error: "Upload too large" }, { status: 413, headers: PRIVATE_NO_STORE });
     }
+    throw e;
   }
+
+  const boundedRequest = new Request(request.url, {
+    method: request.method,
+    headers: request.headers,
+    body: bodyBuffer.byteLength > 0 ? bodyBuffer : null,
+  });
 
   const [{ count }] = await sql<{ count: number }>(
     `select count(*)::int as count from trip_photos where owner_sub = $1`,
-    [viewer.sub],
+    [owner.sub],
   );
   if (count >= MAX_PHOTOS_PER_VIEWER) {
     return NextResponse.json(
@@ -66,7 +76,18 @@ export async function POST(request: Request) {
     );
   }
 
-  const form = await request.formData();
+  const [{ storage }] = await sql<{ storage: string }>(
+    `select coalesce(sum(octet_length(image_data)), 0)::bigint::text as storage from trip_photos`,
+  );
+  const storageBytes = Number(storage);
+  if (Number.isFinite(storageBytes) && storageBytes >= MAX_GALLERY_STORAGE_BYTES) {
+    return NextResponse.json(
+      { error: "Gallery storage is full. Remove some photos to add more." },
+      { status: 413, headers: PRIVATE_NO_STORE },
+    );
+  }
+
+  const form = await boundedRequest.formData();
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) {
     return NextResponse.json({ error: "Image is required" }, { status: 400, headers: PRIVATE_NO_STORE });
@@ -77,6 +98,13 @@ export async function POST(request: Request) {
   }
   if (file.size > MAX_IMAGE_BYTES) {
     return NextResponse.json({ error: "Image must be under 8 MB" }, { status: 400, headers: PRIVATE_NO_STORE });
+  }
+
+  if (storageBytes + file.size > MAX_GALLERY_STORAGE_BYTES) {
+    return NextResponse.json(
+      { error: "This upload would exceed gallery storage. Remove some photos first." },
+      { status: 413, headers: PRIVATE_NO_STORE },
+    );
   }
 
   const caption = trimOptional(form.get("caption"));
@@ -90,13 +118,13 @@ export async function POST(request: Request) {
   await sql(
     `insert into trip_photos (id, caption, location, trip_name, taken_on, image_mime, image_data, owner_sub)
      values ($1, $2, $3, $4, $5::date, $6, $7, $8)`,
-    [id, caption, location, tripName, takenOn, mime, buffer, viewer.sub],
+    [id, caption, location, tripName, takenOn, mime, buffer, owner.sub],
   );
 
   const [row] = await sql<TripPhotoRow>(
     `select id, caption, location, trip_name, taken_on::text, image_mime, created_at::text
-     from trip_photos where id = $1 and owner_sub = $2`,
-    [id, viewer.sub],
+     from trip_photos where id = $1`,
+    [id],
   );
 
   return NextResponse.json({ photo: toListItem(row) }, { status: 201, headers: PRIVATE_NO_STORE });

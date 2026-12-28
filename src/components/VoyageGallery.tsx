@@ -27,6 +27,7 @@ export function VoyageGallery() {
   const [error, setError] = useState<string | null>(null);
   const [uploadOpen, setUploadOpen] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [canEdit, setCanEdit] = useState(false);
 
   const refresh = useCallback(async () => {
     setError(null);
@@ -40,6 +41,10 @@ export function VoyageGallery() {
     refresh()
       .catch(() => setError("Could not load your trip photos."))
       .finally(() => setLoading(false));
+    fetch("/api/me", { cache: "no-store" })
+      .then((r) => r.json())
+      .then((data: { canEdit?: boolean }) => setCanEdit(Boolean(data.canEdit)))
+      .catch(() => setCanEdit(false));
   }, [refresh]);
 
   async function handleDelete(id: string) {
@@ -60,13 +65,15 @@ export function VoyageGallery() {
             <p className="font-serif text-xs uppercase tracking-[0.2em] text-[#5c7a78]">Project Voyage</p>
             <h1 className="font-serif text-2xl font-medium tracking-tight text-[#0f3d3a]">Trip memories</h1>
           </div>
-          <button
-            type="button"
-            onClick={() => setUploadOpen(true)}
-            className="rounded-full bg-[#0f5c55] px-4 py-2 text-sm font-medium text-[#f4f0e8] shadow-sm transition hover:bg-[#0d4e48] active:scale-[0.98]"
-          >
-            Add photo
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              onClick={() => setUploadOpen(true)}
+              className="rounded-full bg-[#0f5c55] px-4 py-2 text-sm font-medium text-[#f4f0e8] shadow-sm transition hover:bg-[#0d4e48] active:scale-[0.98]"
+            >
+              Add photo
+            </button>
+          )}
         </div>
       </header>
 
@@ -84,7 +91,7 @@ export function VoyageGallery() {
             ))}
           </div>
         ) : photos.length === 0 ? (
-          <EmptyState onUpload={() => setUploadOpen(true)} />
+          <EmptyState canEdit={canEdit} onUpload={() => setUploadOpen(true)} />
         ) : (
           <ul className="flex flex-col gap-8 sm:gap-10">
             {photos.map((photo) => (
@@ -107,15 +114,17 @@ export function VoyageGallery() {
                   {photo.caption && (
                     <p className="text-[15px] leading-relaxed text-[#1c2b2a]">{photo.caption}</p>
                   )}
-                  <div className="flex justify-end pt-1">
-                    <button
-                      type="button"
-                      onClick={() => handleDelete(photo.id)}
-                      className="text-xs text-[#8a8174] underline-offset-2 hover:text-[#0f5c55] hover:underline"
-                    >
-                      Remove
-                    </button>
-                  </div>
+                  {canEdit && (
+                    <div className="flex justify-end pt-1">
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(photo.id)}
+                        className="text-xs text-[#8a8174] underline-offset-2 hover:text-[#0f5c55] hover:underline"
+                      >
+                        Remove
+                      </button>
+                    </div>
+                  )}
                 </div>
               </li>
             ))}
@@ -157,21 +166,22 @@ function PhotoFrame({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-function EmptyState({ onUpload }: { onUpload: () => void }) {
+function EmptyState({ canEdit, onUpload }: { canEdit: boolean; onUpload: () => void }) {
   return (
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#c9bfae] bg-white/60 px-6 py-16 text-center">
       <p className="font-serif text-3xl text-[#0f3d3a]">Your voyage starts here</p>
       <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#5c7a78]">
-        Add trip photos with captions, places, and dates. Anyone with your site link can view; only you can add or
-        remove photos.
+        Anyone with your site link can view trip photos. Only you can add or remove them when signed in as the owner.
       </p>
-      <button
-        type="button"
-        onClick={onUpload}
-        className="mt-8 rounded-full bg-[#0f5c55] px-6 py-2.5 text-sm font-medium text-[#f4f0e8] hover:bg-[#0d4e48]"
-      >
-        Upload your first photo
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={onUpload}
+          className="mt-8 rounded-full bg-[#0f5c55] px-6 py-2.5 text-sm font-medium text-[#f4f0e8] hover:bg-[#0d4e48]"
+        >
+          Upload your first photo
+        </button>
+      )}
     </div>
   );
 }
