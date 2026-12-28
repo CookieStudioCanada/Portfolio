@@ -573,7 +573,7 @@ function FeedCard({
       style={{ borderColor: palette.stripe }}
     >
       <PhotoFrame src={photoImageUrl(photo.id)} alt={photo.caption || photo.trip_name || "Photo de voyage"} tall />
-      <div className="space-y-3 px-5 py-5">
+      <div className="space-y-3 px-4 py-4 sm:px-5 sm:py-5">
         <MetaRow photo={photo} showTripName={showTripName} />
         {photo.caption && <p className="text-[15px] leading-relaxed text-[#1e1b4b]">{photo.caption}</p>}
         {canEdit && (
@@ -640,8 +640,22 @@ function GridCard({
 }
 
 function PhotoFrame({ src, alt, tall }: { src: string; alt: string; tall?: boolean }) {
+  if (tall) {
+    return (
+      <div className="relative flex w-full max-w-full justify-center bg-[#FDCB6E]/25 sm:block sm:aspect-[5/4]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={src}
+          alt={alt}
+          loading="lazy"
+          decoding="async"
+          className="block h-auto max-h-[min(68dvh,26rem)] w-full max-w-full object-contain sm:absolute sm:inset-0 sm:h-full sm:max-h-none sm:object-cover"
+        />
+      </div>
+    );
+  }
   return (
-    <div className={`relative w-full bg-[#FDCB6E]/25 ${tall ? "aspect-[4/5] sm:aspect-[5/4]" : "aspect-square"}`}>
+    <div className="relative aspect-square w-full max-w-full bg-[#FDCB6E]/25">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} className="h-full w-full object-cover" loading="lazy" decoding="async" />
     </div>
@@ -662,7 +676,7 @@ function LoadingSkeleton({ view }: { view: ViewMode }) {
     <div className="space-y-8">
       {[0, 1].map((i) => (
         <div key={i} className="overflow-hidden rounded-[1.25rem] border-2 border-[#FF6B9D]/20 bg-white/80">
-          <div className="aspect-[4/5] animate-pulse bg-[#FF6B9D]/10 sm:aspect-[5/4]" />
+          <div className="h-[min(68dvh,26rem)] animate-pulse bg-[#FF6B9D]/10 sm:aspect-[5/4] sm:h-auto" />
           <div className="space-y-2 p-5">
             <div className="h-4 w-32 animate-pulse rounded bg-[#6C5CE7]/15" />
             <div className="h-3 w-full animate-pulse rounded bg-[#00B894]/10" />
