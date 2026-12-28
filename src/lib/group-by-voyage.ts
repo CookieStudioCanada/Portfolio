@@ -2,6 +2,8 @@ import type { PhotoListItem } from "@/lib/photo-types";
 
 export const UNCATEGORIZED_VOYAGE = "Sans chapitre";
 
+const LEGACY_UNCATEGORIZED = new Set(["Uncategorized", "Non classé"]);
+
 export type VoyageSection = {
   title: string;
   photos: PhotoListItem[];
@@ -19,7 +21,9 @@ export function groupPhotosByVoyage(photos: PhotoListItem[]): VoyageSection[] {
   const byTrip = new Map<string, PhotoListItem[]>();
 
   for (const photo of photos) {
-    const title = photo.trip_name?.trim() ? photo.trip_name.trim() : UNCATEGORIZED_VOYAGE;
+    const raw = photo.trip_name?.trim() ?? "";
+    const title =
+      raw === "" || LEGACY_UNCATEGORIZED.has(raw) ? UNCATEGORIZED_VOYAGE : raw;
     const list = byTrip.get(title) ?? [];
     list.push(photo);
     byTrip.set(title, list);

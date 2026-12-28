@@ -576,7 +576,7 @@ function UploadDialog({
               name="caption"
               rows={2}
               className="mt-1.5 w-full resize-none rounded-xl border-2 border-[#6C5CE7]/25 bg-[#FFF8F0] px-3 py-2.5 text-sm outline-none focus:border-[#6C5CE7] focus:ring-2 focus:ring-[#6C5CE7]/20"
-              placeholder="Qu&apos;est-ce qui rend ce moment spécial ?"
+              placeholder={"Qu'est-ce qui rend ce moment spécial ?"}
             />
           </label>
 

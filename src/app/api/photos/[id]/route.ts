@@ -20,12 +20,12 @@ export async function DELETE(request: Request, { params }: Params) {
 
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) {
-    return NextResponse.json({ error: "Invalid id" }, { status: 400, headers: PRIVATE_NO_STORE });
+    return NextResponse.json({ error: "Identifiant invalide" }, { status: 400, headers: PRIVATE_NO_STORE });
   }
 
   const deleted = await sql<{ id: string }>(`delete from trip_photos where id = $1 returning id`, [id]);
   if (deleted.length === 0) {
-    return NextResponse.json({ error: "Not found" }, { status: 404, headers: PRIVATE_NO_STORE });
+    return NextResponse.json({ error: "Introuvable" }, { status: 404, headers: PRIVATE_NO_STORE });
   }
   return NextResponse.json({ ok: true }, { headers: PRIVATE_NO_STORE });
 }

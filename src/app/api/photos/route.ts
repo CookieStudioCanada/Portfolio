@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     bodyBuffer = await readRequestBodyWithLimit(request, MAX_UPLOAD_BODY_BYTES);
   } catch (e) {
     if (e instanceof BodyTooLargeError) {
-      return NextResponse.json({ error: "Upload too large" }, { status: 413, headers: PRIVATE_NO_STORE });
+      return NextResponse.json({ error: "Fichier trop volumineux" }, { status: 413, headers: PRIVATE_NO_STORE });
     }
     throw e;
   }
@@ -71,7 +71,9 @@ export async function POST(request: Request) {
   );
   if (count >= MAX_PHOTOS_PER_VIEWER) {
     return NextResponse.json(
-      { error: `Gallery limit reached (${MAX_PHOTOS_PER_VIEWER} photos). Remove some photos to add more.` },
+      {
+        error: `Limite de la galerie atteinte (${MAX_PHOTOS_PER_VIEWER} photos). Retirez des photos pour en ajouter.`,
+      },
       { status: 413, headers: PRIVATE_NO_STORE },
     );
   }
@@ -82,7 +84,7 @@ export async function POST(request: Request) {
   const storageBytes = Number(storage);
   if (Number.isFinite(storageBytes) && storageBytes >= MAX_GALLERY_STORAGE_BYTES) {
     return NextResponse.json(
-      { error: "Gallery storage is full. Remove some photos to add more." },
+      { error: "L'espace de stockage de la galerie est plein. Retirez des photos pour en ajouter." },
       { status: 413, headers: PRIVATE_NO_STORE },
     );
   }
@@ -90,19 +92,19 @@ export async function POST(request: Request) {
   const form = await boundedRequest.formData();
   const file = form.get("image");
   if (!(file instanceof File) || file.size === 0) {
-    return NextResponse.json({ error: "Image is required" }, { status: 400, headers: PRIVATE_NO_STORE });
+    return NextResponse.json({ error: "Une image est requise" }, { status: 400, headers: PRIVATE_NO_STORE });
   }
   const mime = file.type || "application/octet-stream";
   if (!ALLOWED_IMAGE_TYPES.has(mime)) {
-    return NextResponse.json({ error: "Unsupported image type" }, { status: 400, headers: PRIVATE_NO_STORE });
+    return NextResponse.json({ error: "Type d'image non pris en charge" }, { status: 400, headers: PRIVATE_NO_STORE });
   }
   if (file.size > MAX_IMAGE_BYTES) {
-    return NextResponse.json({ error: "Image must be under 8 MB" }, { status: 400, headers: PRIVATE_NO_STORE });
+    return NextResponse.json({ error: "L'image doit faire moins de 8 Mo" }, { status: 400, headers: PRIVATE_NO_STORE });
   }
 
   if (storageBytes + file.size > MAX_GALLERY_STORAGE_BYTES) {
     return NextResponse.json(
-      { error: "This upload would exceed gallery storage. Remove some photos first." },
+      { error: "Ce téléversement dépasserait l'espace de la galerie. Retirez d'abord des photos." },
       { status: 413, headers: PRIVATE_NO_STORE },
     );
   }
