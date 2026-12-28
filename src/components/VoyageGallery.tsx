@@ -1,10 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { groupPhotosByVoyage, UNCATEGORIZED_VOYAGE } from "@/lib/group-by-voyage";
 import type { PhotoListItem } from "@/lib/photo-types";
 import { preparePhotoForUpload } from "@/lib/resize-image";
 
 type ViewMode = "feed" | "grid";
+
+function slugify(title: string): string {
+  return title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "section";
+}
+
+function VoyageSectionHeader({ id, title, count }: { id: string; title: string; count: number }) {
+  return (
+    <header className="border-b border-[#d8cfc0]/80 pb-3">
+      <h2 id={id} className="font-serif text-2xl font-semibold tracking-tight text-[#0f2e2c] sm:text-3xl">
+        {title}
+      </h2>
+      <p className="mt-1 text-sm text-[#5f726f]">
+        {count} {count === 1 ? "photo" : "photos"}
+      </p>
+    </header>
+  );
+}
 
 function formatDate(value: string | null) {
   if (!value) return "";
@@ -66,6 +84,8 @@ export function VoyageGallery() {
     setPhotos((prev) => prev.filter((p) => p.id !== id));
   }
 
+  const voyageSections = useMemo(() => groupPhotosByVoyage(photos), [photos]);
+
   return (
     <div className="voyage-grain relative flex min-h-full flex-col">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-[#0d5c54]/12 to-transparent" />
@@ -82,7 +102,7 @@ export function VoyageGallery() {
           </div>
           <div className="flex items-center gap-2">
             {photos.length > 0 && (
-              <div className="hidden rounded-full border border-[#d8cfc0] bg-[#faf7f1]/90 p-0.5 sm:flex">
+              <div className="rounded-full border border-[#d8cfc0] bg-[#faf7f1]/90 p-0.5">
                 <ViewToggle view={view} onChange={setView} />
               </div>
             )}
@@ -113,7 +133,8 @@ export function VoyageGallery() {
         </p>
         {photos.length > 0 && (
           <p className="mt-2 text-sm text-[#5f726f]">
-            {photos.length} {photos.length === 1 ? "moment" : "moments"} collected
+            {voyageSections.length} {voyageSections.length === 1 ? "voyage" : "voyages"} · {photos.length}{" "}
+            {photos.length === 1 ? "photo" : "photos"}
           </p>
         )}
       </section>
@@ -129,18 +150,39 @@ export function VoyageGallery() {
           <LoadingSkeleton view={view} />
         ) : photos.length === 0 ? (
           <EmptyState canEdit={canEdit} onUpload={() => setUploadOpen(true)} />
-        ) : view === "grid" ? (
-          <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-3">
-            {photos.map((photo) => (
-              <GridCard key={photo.id} photo={photo} canEdit={canEdit} onDelete={() => handleDelete(photo.id)} />
-            ))}
-          </ul>
         ) : (
-          <ul className="flex flex-col gap-10 sm:gap-12">
-            {photos.map((photo) => (
-              <FeedCard key={photo.id} photo={photo} canEdit={canEdit} onDelete={() => handleDelete(photo.id)} />
+          <div className="flex flex-col gap-14 sm:gap-16">
+            {voyageSections.map((section) => (
+              <section key={section.title} aria-labelledby={`voyage-${slugify(section.title)}`}>
+                <VoyageSectionHeader id={`voyage-${slugify(section.title)}`} title={section.title} count={section.photos.length} />
+                {view === "grid" ? (
+                  <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
+                    {section.photos.map((photo) => (
+                      <GridCard
+                        key={photo.id}
+                        photo={photo}
+                        canEdit={canEdit}
+                        showTripName={section.title === UNCATEGORIZED_VOYAGE}
+                        onDelete={() => handleDelete(photo.id)}
+                      />
+                    ))}
+                  </ul>
+                ) : (
+                  <ul className="mt-4 flex flex-col gap-10 sm:gap-11">
+                    {section.photos.map((photo) => (
+                      <FeedCard
+                        key={photo.id}
+                        photo={photo}
+                        canEdit={canEdit}
+                        showTripName={section.title === UNCATEGORIZED_VOYAGE}
+                        onDelete={() => handleDelete(photo.id)}
+                      />
+                    ))}
+                  </ul>
+                )}
+              </section>
             ))}
-          </ul>
+          </div>
         )}
       </main>
 
@@ -243,10 +285,10 @@ function ViewToggle({ view, onChange }: { view: ViewMode; onChange: (v: ViewMode
   );
 }
 
-function MetaRow({ photo }: { photo: PhotoListItem }) {
+function MetaRow({ photo, showTripName = true }: { photo: PhotoListItem; showTripName?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {photo.trip_name && (
+      {showTripName && photo.trip_name && (
         <span className="rounded-full bg-[#e3f0ee] px-2.5 py-0.5 text-xs font-medium text-[#0d5c54]">
           {photo.trip_name}
         </span>
@@ -264,17 +306,19 @@ function MetaRow({ photo }: { photo: PhotoListItem }) {
 function FeedCard({
   photo,
   canEdit,
+  showTripName,
   onDelete,
 }: {
   photo: PhotoListItem;
   canEdit: boolean;
+  showTripName: boolean;
   onDelete: () => void;
 }) {
   return (
     <li className="overflow-hidden rounded-[1.25rem] border border-[#d8cfc0]/90 bg-[#faf7f1] shadow-[0_12px_40px_rgba(15,46,44,0.08)]">
       <PhotoFrame src={photoImageUrl(photo.id)} alt={photo.caption || photo.trip_name || "Trip photo"} tall />
       <div className="space-y-3 px-5 py-5">
-        <MetaRow photo={photo} />
+        <MetaRow photo={photo} showTripName={showTripName} />
         {photo.caption && <p className="text-[15px] leading-relaxed text-[#142422]">{photo.caption}</p>}
         {canEdit && (
           <div className="flex justify-end border-t border-[#ebe4d9] pt-3">
@@ -295,10 +339,12 @@ function FeedCard({
 function GridCard({
   photo,
   canEdit,
+  showTripName,
   onDelete,
 }: {
   photo: PhotoListItem;
   canEdit: boolean;
+  showTripName: boolean;
   onDelete: () => void;
 }) {
   return (
@@ -311,7 +357,7 @@ function GridCard({
         loading="lazy"
       />
       <div className="absolute inset-0 flex flex-col justify-end bg-gradient-to-t from-[#0f2e2c]/85 via-[#0f2e2c]/20 to-transparent p-3 opacity-100 transition sm:opacity-0 sm:group-hover:opacity-100">
-        {photo.trip_name && <p className="font-serif text-sm text-white">{photo.trip_name}</p>}
+        {showTripName && photo.trip_name && <p className="font-serif text-sm text-white">{photo.trip_name}</p>}
         {photo.location && <p className="text-xs text-white/80">{photo.location}</p>}
         {canEdit && (
           <button
@@ -537,7 +583,7 @@ function UploadDialog({
 
           <div className="grid gap-3 sm:grid-cols-2">
             <label className="block text-sm">
-              <span className="font-medium text-[#5f726f]">Trip name</span>
+              <span className="font-medium text-[#5f726f]">Trip name (voyage section)</span>
               <input
                 name="trip_name"
                 className="mt-1.5 w-full rounded-xl border border-[#d8cfc0] bg-white px-3 py-2.5 text-sm outline-none ring-[#0d5c54]/25 focus:ring-2"
