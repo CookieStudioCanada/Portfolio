@@ -20,7 +20,7 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Publish
 
-This app is meant to be published with **private** visibility on Grok Build so only Pierre-Marc (signed in) can open it.
+Browsing is public when the app visibility is **Public** in Grok Build; **Add photo** / **Remove** still require you to be signed in as the owner.
 
 ```bash
 npm run build

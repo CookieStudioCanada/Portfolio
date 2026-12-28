@@ -20,9 +20,3 @@ export async function requireGalleryViewer(request: Request): Promise<GalleryVie
 
   return { sub: identity.sub };
 }
-
-export async function requireGalleryViewerRead(request: Request): Promise<GalleryViewer | Response> {
-  const identity = await requireIdentity(request);
-  if (identity instanceof Response) return identity;
-  return { sub: identity.sub };
-}

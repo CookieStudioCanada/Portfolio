@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { sql, type TripPhotoRow } from "@/lib/db";
-import { PRIVATE_NO_STORE, requireGalleryViewer, requireGalleryViewerRead } from "@/lib/gallery-auth";
+import { PRIVATE_NO_STORE, requireGalleryViewer } from "@/lib/gallery-auth";
 import {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_BYTES,
@@ -10,6 +10,8 @@ import {
   type PhotoListItem,
 } from "@/lib/photo-types";
 import { assertSameOriginMutation, MutationRejected } from "@/lib/request-guard";
+
+const PUBLIC_LIST_HEADERS = { "cache-control": "public, max-age=60, s-maxage=60" } as const;
 
 function toListItem(row: TripPhotoRow): PhotoListItem {
   return {
@@ -22,18 +24,14 @@ function toListItem(row: TripPhotoRow): PhotoListItem {
   };
 }
 
-export async function GET(request: Request) {
-  const viewer = await requireGalleryViewerRead(request);
-  if (viewer instanceof Response) return viewer;
-
+/** Anyone with the site link can browse the gallery (set app visibility to Public in Grok Build). */
+export async function GET() {
   const rows = await sql<TripPhotoRow>(
     `select id, caption, location, trip_name, taken_on::text, image_mime, created_at::text
      from trip_photos
-     where owner_sub = $1
      order by coalesce(taken_on, created_at::date) desc, created_at desc`,
-    [viewer.sub],
   );
-  return NextResponse.json({ photos: rows.map(toListItem) }, { headers: PRIVATE_NO_STORE });
+  return NextResponse.json({ photos: rows.map(toListItem) }, { headers: PUBLIC_LIST_HEADERS });
 }
 
 export async function POST(request: Request) {

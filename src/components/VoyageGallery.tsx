@@ -162,8 +162,8 @@ function EmptyState({ onUpload }: { onUpload: () => void }) {
     <div className="flex flex-col items-center rounded-2xl border border-dashed border-[#c9bfae] bg-white/60 px-6 py-16 text-center">
       <p className="font-serif text-3xl text-[#0f3d3a]">Your voyage starts here</p>
       <p className="mt-3 max-w-sm text-sm leading-relaxed text-[#5c7a78]">
-        Add trip photos with captions, places, and dates. Only you can see this gallery when it is published as
-        private.
+        Add trip photos with captions, places, and dates. Anyone with your site link can view; only you can add or
+        remove photos.
       </p>
       <button
         type="button"
