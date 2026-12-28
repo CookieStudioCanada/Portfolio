@@ -1,28 +1,39 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, DM_Sans } from "next/font/google";
+import { Fredoka, Outfit } from "next/font/google";
 import "./globals.css";
 
-const display = Cormorant_Garamond({
+const display = Fredoka({
   variable: "--font-display",
   subsets: ["latin"],
   weight: ["500", "600", "700"],
 });
 
-const sans = DM_Sans({
+const sans = Outfit({
   variable: "--font-sans",
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
-  title: "Voyage — Trip memories",
-  description: "Pierre-Marc's travel photo gallery for Project Voyage.",
+  metadataBase: new URL("https://voyage-gallery.apps.grok.bot"),
+  title: "Pierre-Marc's Voyage",
+  description: "A colorful travel gallery for Pierre-Marc — Project Voyage.",
+  openGraph: {
+    title: "Pierre-Marc's Voyage",
+    description: "Stamps, stories & sunsets — Pierre-Marc's colorful voyage log.",
+    images: [{ url: "/og.jpg", width: 1200, height: 630, type: "image/jpeg" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Pierre-Marc's Voyage",
+    images: ["/og.jpg"],
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" className={`${display.variable} ${sans.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans text-[#142422]">{children}</body>
+      <body className="min-h-full font-sans text-[#1e1b4b]">{children}</body>
     </html>
   );
 }
