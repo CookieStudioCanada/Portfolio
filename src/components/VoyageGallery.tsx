@@ -5,6 +5,8 @@ import { groupPhotosByVoyage, UNCATEGORIZED_VOYAGE } from "@/lib/group-by-voyage
 import type { PhotoListItem } from "@/lib/photo-types";
 import { preparePhotoForUpload } from "@/lib/resize-image";
 import { TripNameField } from "@/lib/trip-name-field";
+import { useModalScrollLock } from "@/lib/use-modal-scroll-lock";
+import { iconForSection, PICKER_EMOJIS } from "@/lib/voyage-icons";
 import { VoyageSectionHeader } from "@/lib/voyage-section-header";
 import { paletteForVoyage } from "@/lib/voyage-theme";
 import type { VoyagePalette } from "@/lib/voyage-theme";
@@ -47,12 +49,24 @@ export function VoyageGallery() {
   const [renameSectionTitle, setRenameSectionTitle] = useState<string | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
   const [navOpen, setNavOpen] = useState(false);
+  const [sectionIcons, setSectionIcons] = useState<Record<string, string>>({});
+  const [editIconSection, setEditIconSection] = useState<string | null>(null);
+
+  const modalOpen = uploadOpen || ownerLoginOpen || !!editPhoto || !!renameSectionTitle || !!editIconSection;
+  useModalScrollLock(modalOpen);
 
   const refreshAccess = useCallback(async () => {
     const res = await fetch("/api/me", { cache: "no-store", credentials: "same-origin" });
     const data = (await res.json()) as { canEdit?: boolean; ownerLoginAvailable?: boolean };
     setCanEdit(Boolean(data.canEdit));
     return data;
+  }, []);
+
+  const refreshIcons = useCallback(async () => {
+    const res = await fetch("/api/voyages/icons", { cache: "no-store" });
+    if (!res.ok) return;
+    const data = (await res.json()) as { icons?: Record<string, string> };
+    setSectionIcons(data.icons ?? {});
   }, []);
 
   const refresh = useCallback(async () => {
@@ -68,7 +82,8 @@ export function VoyageGallery() {
       .catch(() => setError("Impossible de charger vos photos de voyage."))
       .finally(() => setLoading(false));
     refreshAccess().catch(() => setCanEdit(false));
-  }, [refresh, refreshAccess]);
+    refreshIcons().catch(() => setSectionIcons({}));
+  }, [refresh, refreshAccess, refreshIcons]);
 
   async function handleDelete(id: string) {
     if (!confirm("Retirer cette photo de la galerie ?")) return;
@@ -139,18 +154,34 @@ export function VoyageGallery() {
       return;
     }
     await refresh();
+    await refreshIcons();
     setRenameSectionTitle(null);
   }
 
+  async function handleSaveSectionIcon(title: string, icon: string) {
+    setError(null);
+    const res = await fetch("/api/voyages/icons", {
+      method: "PATCH",
+      credentials: "same-origin",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ title, icon }),
+    });
+    const body = (await res.json()) as { error?: string; icon?: string };
+    if (!res.ok) {
+      setError(body.error || "Impossible de mettre à jour l'icône");
+      return;
+    }
+    await refreshIcons();
+    setEditIconSection(null);
+  }
+
   return (
-    <div className="voyage-canvas voyage-safe-bottom relative flex min-h-full min-h-[100dvh] flex-col">
+    <div className="voyage-canvas voyage-safe-bottom relative flex min-h-full min-h-[100dvh] flex-col overflow-x-hidden">
       <header className="sticky top-0 z-20 border-b-4 border-[#6C5CE7]/30 bg-white/85 pt-[env(safe-area-inset-top)] backdrop-blur-xl">
         <div className="relative mx-auto flex max-w-5xl items-center gap-2 px-4 py-2.5 sm:justify-between sm:px-8 sm:py-4">
-          <h1 className="min-w-0 flex-1 font-display text-base font-bold leading-snug tracking-tight text-[#1e1b4b] sm:text-3xl">
-            <span className="hidden sm:inline">Le carnet de voyage de </span>
-            <span className="sm:hidden">Carnet · </span>
+          <h1 className="min-w-0 flex-1 font-display text-lg font-bold leading-snug tracking-tight sm:text-3xl">
             <span className="bg-gradient-to-r from-[#FF6B9D] via-[#6C5CE7] to-[#00B894] bg-clip-text text-transparent">
-              Pierre-Marc
+              Le carnet de Pierre-Marc
             </span>
           </h1>
 
@@ -236,11 +267,13 @@ export function VoyageGallery() {
                   id={`voyage-${slugify(section.title)}`}
                   title={section.title}
                   count={section.photos.length}
+                  icon={iconForSection(section.title, sectionIcons)}
                   canEdit={canEdit}
                   onAddPhoto={() =>
                     openUpload(section.title === UNCATEGORIZED_VOYAGE ? "" : section.title)
                   }
                   onRename={() => setRenameSectionTitle(section.title)}
+                  onEditIcon={() => setEditIconSection(section.title)}
                 />
                 {view === "grid" ? (
                   <ul className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3">
@@ -316,6 +349,15 @@ export function VoyageGallery() {
             await refreshAccess();
             setOwnerLoginOpen(false);
           }}
+        />
+      )}
+
+      {editIconSection && (
+        <EditSectionIconDialog
+          title={editIconSection}
+          currentIcon={iconForSection(editIconSection, sectionIcons)}
+          onClose={() => setEditIconSection(null)}
+          onSave={handleSaveSectionIcon}
         />
       )}
 
@@ -664,8 +706,8 @@ function OwnerLoginDialog({
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1e1b4b]/55 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-3xl border-4 border-[#6C5CE7]/30 bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex max-w-[100vw] items-center justify-center overflow-x-hidden overscroll-none bg-[#1e1b4b]/55 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-sm overflow-x-hidden rounded-3xl border-4 border-[#6C5CE7]/30 bg-white p-6 shadow-2xl">
         <h2 className="font-display text-2xl font-bold text-[#1e1b4b]">Accès propriétaire 🔑</h2>
         <p className="mt-2 text-sm text-[#6C5CE7]">
           Votre mot de passe permet d&apos;ajouter ou de retirer des photos sur ce mur.
@@ -751,9 +793,9 @@ function UploadDialog({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e1b4b]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+    <div className="fixed inset-0 z-50 flex max-w-[100vw] items-end justify-center overflow-x-hidden overscroll-none bg-[#1e1b4b]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div
-        className="flex max-h-[min(96dvh,900px)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border-4 border-[#00B894]/35 bg-white shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl"
+        className="flex max-h-[min(96dvh,900px)] w-full max-w-lg flex-col overflow-x-hidden overflow-y-hidden rounded-t-3xl border-4 border-[#00B894]/35 bg-white shadow-2xl sm:max-h-[90dvh] sm:rounded-3xl"
         role="dialog"
         aria-modal="true"
         aria-labelledby="upload-title"
@@ -774,7 +816,7 @@ function UploadDialog({
             </button>
           </div>
         </div>
-        <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
+        <form onSubmit={handleSubmit} className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] sm:p-6">
           <DropZone
             dragOver={dragOver}
             preview={preview}
@@ -796,12 +838,12 @@ function UploadDialog({
             }}
           />
 
-          <label className="block text-sm">
+          <label className="block min-w-0 text-sm">
             <span className="font-bold text-[#1e1b4b]">Légende</span>
             <textarea
               name="caption"
               rows={2}
-              className="mt-1.5 w-full resize-none rounded-xl border-2 border-[#6C5CE7]/25 bg-[#FFF8F0] px-3 py-2.5 text-sm outline-none focus:border-[#6C5CE7] focus:ring-2 focus:ring-[#6C5CE7]/20"
+              className="mt-1.5 w-full max-w-full resize-none rounded-xl border-2 border-[#6C5CE7]/25 bg-[#FFF8F0] px-3 py-2.5 text-sm outline-none focus:border-[#6C5CE7] focus:ring-2 focus:ring-[#6C5CE7]/20"
               placeholder={"Qu'est-ce qui rend ce moment spécial ?"}
             />
           </label>
@@ -863,8 +905,8 @@ function EditPhotoDialog({
   const [takenOn, setTakenOn] = useState(photo.taken_on?.slice(0, 10) ?? "");
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-[#1e1b4b]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-      <div className="flex max-h-[min(96dvh,900px)] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border-4 border-[#6C5CE7]/35 bg-white shadow-2xl sm:rounded-3xl">
+    <div className="fixed inset-0 z-50 flex max-w-[100vw] items-end justify-center overflow-x-hidden overscroll-none bg-[#1e1b4b]/55 p-0 backdrop-blur-sm sm:items-center sm:p-4">
+      <div className="flex max-h-[min(96dvh,900px)] w-full max-w-lg flex-col overflow-x-hidden overflow-y-hidden rounded-t-3xl border-4 border-[#6C5CE7]/35 bg-white shadow-2xl sm:rounded-3xl">
         <div className="border-b-2 border-[#FDCB6E]/40 bg-gradient-to-r from-[#FFE8F1] to-[#ECE9FF] px-5 py-4">
           <div className="flex items-start justify-between gap-2">
             <h2 className="font-display text-2xl font-bold text-[#1e1b4b]">Modifier la publication</h2>
@@ -874,7 +916,7 @@ function EditPhotoDialog({
           </div>
         </div>
         <form
-          className="flex flex-1 flex-col gap-4 overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
+          className="flex min-w-0 flex-1 flex-col gap-4 overflow-x-hidden overflow-y-auto p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))]"
           onSubmit={(e) => {
             e.preventDefault();
             onSave({ caption, trip_name: tripName, location, taken_on: takenOn });
@@ -940,6 +982,82 @@ function EditPhotoDialog({
   );
 }
 
+function EditSectionIconDialog({
+  title,
+  currentIcon,
+  onClose,
+  onSave,
+}: {
+  title: string;
+  currentIcon: string;
+  onClose: () => void;
+  onSave: (title: string, icon: string) => Promise<void>;
+}) {
+  const [picked, setPicked] = useState(currentIcon);
+  const [custom, setCustom] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  return (
+    <div className="fixed inset-0 z-50 flex max-w-[100vw] items-center justify-center overflow-x-hidden overscroll-none bg-[#1e1b4b]/55 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-sm overflow-x-hidden rounded-3xl border-4 border-[#6C5CE7]/30 bg-white p-6 shadow-2xl">
+        <h2 className="font-display text-xl font-bold text-[#1e1b4b]">Icône du chapitre</h2>
+        <p className="mt-2 text-sm text-[#6C5CE7]">
+          Chapitre « {title} » — touchez une icône ou collez un emoji.
+        </p>
+        <div className="mt-4 grid grid-cols-5 gap-2">
+          {PICKER_EMOJIS.map((emoji) => (
+            <button
+              key={emoji}
+              type="button"
+              onClick={() => setPicked(emoji)}
+              className={`voyage-touch flex h-11 items-center justify-center rounded-xl text-2xl ${
+                picked === emoji ? "bg-[#6C5CE7]/20 ring-2 ring-[#6C5CE7]" : "bg-[#FFF8F0]"
+              }`}
+            >
+              {emoji}
+            </button>
+          ))}
+        </div>
+        <label className="mt-4 block text-sm">
+          <span className="font-bold text-[#1e1b4b]">Autre emoji</span>
+          <input
+            value={custom}
+            onChange={(e) => {
+              setCustom(e.target.value);
+              const g = [...e.target.value.trim()][0];
+              if (g) setPicked(g);
+            }}
+            maxLength={8}
+            className="mt-1.5 w-full max-w-full rounded-xl border-2 border-[#6C5CE7]/25 bg-[#FFF8F0] px-3 py-3 text-2xl outline-none focus:border-[#6C5CE7]"
+            placeholder="🗽"
+          />
+        </label>
+        <p className="mt-3 text-center text-4xl">{picked}</p>
+        <div className="mt-5 flex gap-2">
+          <button type="button" onClick={onClose} className="voyage-touch min-h-11 flex-1 rounded-full border-2 border-[#6C5CE7]/40 py-2.5 text-sm font-bold text-[#6C5CE7]">
+            Annuler
+          </button>
+          <button
+            type="button"
+            disabled={busy || !picked}
+            onClick={async () => {
+              setBusy(true);
+              try {
+                await onSave(title, picked);
+              } finally {
+                setBusy(false);
+              }
+            }}
+            className="voyage-touch min-h-11 flex-1 rounded-full bg-gradient-to-r from-[#FF6B9D] to-[#6C5CE7] py-2.5 text-sm font-bold text-white disabled:opacity-50"
+          >
+            {busy ? "…" : "Enregistrer"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function RenameSectionDialog({
   currentTitle,
   sectionHints,
@@ -955,8 +1073,8 @@ function RenameSectionDialog({
   const [busy, setBusy] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#1e1b4b]/55 p-4 backdrop-blur-sm">
-      <div className="w-full max-w-sm rounded-3xl border-4 border-[#6C5CE7]/30 bg-white p-6 shadow-2xl">
+    <div className="fixed inset-0 z-50 flex max-w-[100vw] items-center justify-center overflow-x-hidden overscroll-none bg-[#1e1b4b]/55 p-4 backdrop-blur-sm">
+      <div className="w-full max-w-sm overflow-x-hidden rounded-3xl border-4 border-[#6C5CE7]/30 bg-white p-6 shadow-2xl">
         <h2 className="font-display text-xl font-bold text-[#1e1b4b]">Renommer le chapitre</h2>
         <p className="mt-2 text-sm text-[#6C5CE7]">
           Toutes les publications de « {currentTitle} » suivront le nouveau nom (ex. regrouper sous NYC).

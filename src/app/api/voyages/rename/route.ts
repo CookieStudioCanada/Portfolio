@@ -3,6 +3,7 @@ import { sql } from "@/lib/db";
 import { PRIVATE_NO_STORE, requireGalleryOwner } from "@/lib/gallery-auth";
 import { UNCATEGORIZED_VOYAGE } from "@/lib/group-by-voyage";
 import { isUncategorizedTripName } from "@/lib/voyage-titles";
+import { sectionKeyFromTitle } from "@/lib/voyage-section-key";
 import { assertSameOriginMutation, MutationRejected } from "@/lib/request-guard";
 
 export async function POST(request: Request) {
@@ -48,6 +49,13 @@ export async function POST(request: Request) {
       [fromTitle, toTitle === UNCATEGORIZED_VOYAGE ? null : toTitle],
     );
   }
+
+  const fromKey = sectionKeyFromTitle(fromTitle);
+  const toKey = sectionKeyFromTitle(toTitle);
+  await sql(
+    `update voyage_section_icons set section_key = $2, updated_at = now() where section_key = $1`,
+    [fromKey, toKey],
+  );
 
   return NextResponse.json({ updated: updated.length }, { headers: PRIVATE_NO_STORE });
 }
