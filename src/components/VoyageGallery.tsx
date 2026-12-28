@@ -121,12 +121,6 @@ export function VoyageGallery() {
             Stamps, stories &amp; sunsets — one colorful wall of everywhere you&apos;ve wandered. 🌍
           </p>
         </div>
-        {photos.length > 0 && (
-          <p className="mt-4 inline-flex rounded-full bg-[#00B894]/15 px-3 py-1 text-sm font-semibold text-[#0B4D3C]">
-            {voyageSections.length} {voyageSections.length === 1 ? "chapter" : "chapters"} · {photos.length}{" "}
-            {photos.length === 1 ? "photo" : "photos"}
-          </p>
-        )}
       </section>
 
       <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-24 pt-2 sm:px-8 sm:pb-16">
